@@ -942,6 +942,10 @@ window.confirmDeleteAccount = function() {
         저장된 <b>명함 전체</b>와 <b>계정 정보</b>가<br>
         <b style="color:#C8102E;">영구적으로 삭제</b>됩니다.<br>
         이 작업은 되돌릴 수 없어요.
+        <div style="font-size:11.5px;color:#888;line-height:1.6;margin-top:10px;text-align:left;background:#f6f6f6;border-radius:10px;padding:9px 11px;">
+          · 남은 장수도 함께 사라져요. 구매 7일 이내 유료 장수는 탈퇴 <b>전에</b> 환불을 요청하세요(약관 제7조).<br>
+          · 결제 기록과 동의 기록은 법·개인정보처리방침에 따라 5년 보관돼요.
+        </div>
       </div>
       <div style="display:flex;gap:10px;">
         <button onclick="document.getElementById('deleteConfirmModal').remove()"
@@ -959,32 +963,35 @@ window.confirmDeleteAccount = function() {
 };
 
 // ===== 계정 삭제 실행 =====
+// 왜 이렇게: 예전에는 보안 규칙이 내 문서 삭제를 막아 탈퇴가 항상 실패했고, 명함만 지워진 채 계정·이메일이 남았다(2026-11 감사 PV-01).
+// 규칙으로 화면에 문서 삭제를 열면 문서를 지웠다 다시 만들어 가입 장수·보너스를 계속 받을 수 있어서, 계정과 데이터는 서버(Worker /account/delete)가
+// 한 번에 지운다(로그인 계정을 먼저 지우고, 실패하면 아무것도 지우지 않음). 화면은 ① 최근 로그인 확인 ② 명함 사진(Storage) ③ 모임 정리
+// ④ 서버 호출 ⑤ 이 기기에 남은 내 정보 정리만 한다.
 window.executeDeleteAccount = async function() {
   document.getElementById('deleteConfirmModal')?.remove();
-  showToast('⏳ 계정 삭제 중...');
+  const user = currentUser, uid = user.uid;
+  const relogin = async () => { showToast('🔐 보안을 위해 다시 로그인한 뒤 설정 → 계정 삭제를 한 번 더 눌러 주세요', 7000); await auth.signOut(); };
   try {
-    const uid = currentUser.uid;
-    // 1. 명함 데이터 삭제
+    const t = await user.getIdTokenResult();
+    if(Date.now() - Date.parse(t.authTime) > 4 * 60 * 1000) { await relogin(); return; }   // 서버는 10분까지 허용, 화면은 여유를 두고 4분
+  } catch(e) {}
+  showToast('⏳ 계정 삭제 중...', 30000);
+  try {
     const cardsSnap = await db.collection('users').doc(uid).collection('cards').get();
-    const batch = db.batch();
-    cardsSnap.docs.forEach(d => batch.delete(d.ref));
-    await batch.commit();
-    // 1-1. 모임 명함첩 정리 (내가 만든 모임은 삭제, 참여한 모임에서는 내 명함 빼기)
-    try { await cbxLeaveAllGroups(); } catch(e) {}
-    // 2. 사용자 문서 삭제
-    await db.collection('users').doc(uid).delete();
-    // 3. 동의 기록 삭제
-    await db.collection('consents').doc(uid).delete();
-    // 4. Firebase Auth 계정 삭제
-    await currentUser.delete();
-    showToast('✅ 계정이 삭제되었습니다.');
+    await Promise.allSettled(cardsSnap.docs.filter(d => d.data().image).map(d => storage.ref('users/' + uid + '/cards/' + d.id + '.jpg').delete()));
+    try { await cbxLeaveAllGroups(); } catch(e) {}   // 내가 만든 모임은 삭제, 참여한 모임에서는 내 명함 빼기
+    const res = await fetch(CB_WORKER_URL + '/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: await user.getIdToken() }) });
+    const d = await res.json().catch(() => ({}));
+    if(d.needRelogin) { await relogin(); return; }
+    if(!res.ok || !d.ok) throw new Error(d.error || '계정을 지우지 못했어요');
+    try { [localStorage, sessionStorage].forEach(st => Object.keys(st).filter(k => k.includes(uid) || k === 'cbBuyer').forEach(k => st.removeItem(k))); } catch(e) {}
+    await auth.signOut().catch(() => {});
+    // incomplete: 계정은 지워졌고 일부 기록 정리만 실패(서버 로그에 남아 운영자가 마저 지움)
+    showToast(d.incomplete ? '✅ 계정을 삭제했어요. 남은 기록 일부는 운영자가 확인 후 지울게요' : '✅ 계정과 저장된 정보를 모두 삭제했어요', 6000);
   } catch(e) {
-    if(e.code === 'auth/requires-recent-login') {
-      showToast('❌ 보안을 위해 재로그인 후 삭제해주세요.');
-      await auth.signOut();
-    } else {
-      showToast('❌ 삭제 실패: ' + e.message);
-    }
+    console.error('계정 삭제 실패', e);
+    showToast('❌ ' + (e.message || '삭제하지 못했어요') + ' — 계속되면 jinjjabg@gmail.com으로 알려 주세요', 7000);
   }
 };
 
@@ -2905,12 +2912,16 @@ function safeUrl(u){
   return /^(https?:|tel:)/i.test(v) ? v : '#';
 }
 
+// 명함 업데이트 알림의 문서 키 — Worker(worker.js noticeKey)와 반드시 같은 규칙
+// 자동 명함은 주소가 모두 같고 ?id=만 달라서 id를 남긴다(예전에는 모든 자동 명함이 같은 키를 써서 알림이 섞였음)
 function cbUrlKey(url){
   if(!url) return null;
   let u = String(url).trim().toLowerCase();
+  const id = (u.match(/[?&]id=([a-z0-9_-]{6,40})/) || [])[1] || '';
   u = u.replace(/^https?:\/\//,'').replace(/#.*$/,'').replace(/\?.*$/,'');
   u = u.replace(/index\.html$/,'').replace(/\/+$/,'');
-  return encodeURIComponent(u);
+  if(id && ('/' + u + '/').includes('/autocard/')) u += '?id=' + id;
+  return u ? encodeURIComponent(u) : null;
 }
 
 let _cardUpdates = {};
@@ -2966,14 +2977,11 @@ window.sendCardUpdate = async function(){
   const notice = (document.getElementById('updNoticeInput').value || '').trim();
   if(!notice){ showToast('업데이트 내용을 입력해 주세요'); return; }
   try{
-    const key = cbUrlKey(myDicaUrl);
-    await db.collection('card_updates').doc(key).set({
-      url: myDicaUrl,
-      notice: notice,
-      updatedAt: new Date().toISOString(),
-      ownerUid: currentUser.uid,
-      ownerName: currentUser.displayName || ''
-    });
+    // 주인 확인과 저장은 서버(Worker)가 한다 — 화면이 직접 쓰면 남의 명함 알림을 덮어쓸 수 있었다(2026-11 감사 SC-02)
+    const res = await fetch(CB_WORKER_URL + '/card/notice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: await currentUser.getIdToken(), url: myDicaUrl, notice, name: currentUser.displayName || '' }) });
+    const d = await res.json().catch(() => ({}));
+    if(!res.ok || !d.ok) throw new Error(d.error || '알림을 보내지 못했어요');
     document.getElementById('notifyUpdModal').remove();
     showToast('📣 내 명함을 가진 모든 분에게 표시됩니다!');
   }catch(e){ showToast('❌ ' + e.message); }
