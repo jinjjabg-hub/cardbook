@@ -47,7 +47,7 @@ async function verifyIdToken(idToken) {
   if (!uid) throw new Error('로그인이 만료됐어요, 새로고침 후 다시 시도해주세요');
   return uid;
 }
-// 라우트: /ocr-image (신규, 이미지→구조화+전문)  /ocr-parse (기존)  /ai-search (기존)
+// 라우트: /ocr-image (이미지→구조화+전문)  /ai-search (문장 검색)  /card/notice (명함 업데이트 알림, 주인만)  /account/delete (회원 탈퇴)
 //        /autocard/draft, /autocard/translate (자동 명함 문구 초안·번역), /autocard/import (이미지 명함 → 자동 입력), /autocard/ui (목록에 없는 언어 화면 번역), /autocard/pay/confirm (결제 → 발행·언어 추가)
 
 // 첫 번째가 안 되면(모델명 없음 404) 다음 모델로 자동 재시도
@@ -126,14 +126,16 @@ const OCR_SCHEMA = `{
 }`;
 
 // ── Firebase 서비스 계정으로 Firestore 쓰기 (결제 확인 후 장수 충전은 서버만 할 수 있어야 함) ──
-let _tokenCache = { token: '', exp: 0 };
+const _tokenCache = {};   // scope → { token, exp }
 function b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-async function firebaseAccessToken(env) {
-  if (_tokenCache.exp > Date.now() + 60000) return _tokenCache.token;
+async function firebaseAccessToken(env) { return saAccessToken(env, 'https://www.googleapis.com/auth/datastore'); }
+async function saAccessToken(env, scope) {
+  const hit = _tokenCache[scope];
+  if (hit && hit.exp > Date.now() + 60000) return hit.token;
   const sa = JSON.parse(env.FIREBASE_SA);
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(new TextEncoder().encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
-  const claim = b64url(new TextEncoder().encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const claim = b64url(new TextEncoder().encode(JSON.stringify({ iss: sa.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
   const pem = sa.private_key.replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '');
   const keyBuf = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', keyBuf, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
@@ -142,7 +144,7 @@ async function firebaseAccessToken(env) {
   const res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + jwt });
   const data = await res.json();
   if (!data.access_token) throw new Error('Firebase 토큰 발급 실패: ' + JSON.stringify(data));
-  _tokenCache = { token: data.access_token, exp: Date.now() + (data.expires_in || 3600) * 1000 };
+  _tokenCache[scope] = { token: data.access_token, exp: Date.now() + (data.expires_in || 3600) * 1000 };
   return data.access_token;
 }
 // ===== 카카오·네이버 로그인 =====
@@ -301,6 +303,87 @@ async function recordSave(fbToken, owner, saver) {
       statWrite(owner, 'saves'),
     ] }) });
   return res.ok;
+}
+// 명함 업데이트 알림의 문서 키 — 화면(index.html cbUrlKey)과 반드시 같은 규칙
+// 자동 명함은 주소가 모두 같고 ?id=만 달라서 id를 남긴다(예전에는 모든 자동 명함이 같은 키를 써서 알림이 섞였음)
+function noticeKey(url) {
+  if (!url) return null;
+  let u = String(url).trim().toLowerCase();
+  const id = (u.match(/[?&]id=([a-z0-9_-]{6,40})/) || [])[1] || '';
+  u = u.replace(/^https?:\/\//, '').replace(/#.*$/, '').replace(/\?.*$/, '');
+  u = u.replace(/index\.html$/, '').replace(/\/+$/, '');
+  if (id && ('/' + u + '/').includes('/autocard/')) u += '?id=' + id;
+  return u ? encodeURIComponent(u) : null;
+}
+// Firestore 문서 하나 → 보통 값(없으면 null). path는 URL에 들어갈 모양으로(문서 ID는 encodeURIComponent 해서)
+async function getDocPlain(token, path) {
+  const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/${base}/${path}`, { headers: { Authorization: 'Bearer ' + token } });
+  if (!res.ok) return null;
+  const out = {};
+  for (const [k, v] of Object.entries((await res.json()).fields || {})) out[k] = fsVal(v);
+  return out;
+}
+// parent 아래 collection의 문서 이름 목록(최대 500개). where = [필드, 값]이면 그 값과 같은 것만
+async function queryDocNames(token, parent, collection, where) {
+  const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+  const q = { from: [{ collectionId: collection }], select: { fields: [{ fieldPath: '__name__' }] }, limit: 500 };
+  if (where) q.where = { fieldFilter: { field: { fieldPath: where[0] }, op: 'EQUAL', value: { stringValue: where[1] } } };
+  const res = await fetch(`https://firestore.googleapis.com/v1/${base}${parent ? '/' + parent : ''}:runQuery`, { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: q }) });
+  if (!res.ok) throw new Error('탈퇴 처리 중 조회 실패: ' + collection);
+  return (await res.json()).filter(r => r && r.document).map(r => r.document.name);
+}
+// 조건에 맞는 문서를 500개씩 지운다(남은 게 없을 때까지, 최대 1만 개)
+async function deleteMatching(token, parent, collection, where) {
+  let total = 0;
+  for (let round = 0; round < 20; round++) {
+    const names = await queryDocNames(token, parent, collection, where);
+    if (!names.length) break;
+    await commitWrites(token, names.map(name => ({ delete: name })));
+    total += names.length;
+    if (names.length < 500) break;
+  }
+  return total;
+}
+// 탈퇴: 내 데이터 전부 — 명함첩, 점심 기록, 내가 보낸 알림, 내 명함 주인 기록, 저장·리워드 기록, 사용 기록, 통계, 내 문서
+// 남기는 것: 결제 기록(payments) — 전자상거래법상 5년 보관(처리방침 4조 '관계 법령' 단서). 동의 기록(consents) — 처리방침 4조에
+// '동의일로부터 5년(분쟁 대비)'로 적혀 있음(uid·동의 시각·약관 버전만 있고 이름·이메일은 없음). 자동 명함(autocards)은 별도 서비스라 여기서 지우지 않는다.
+// 로그인 계정을 지운 뒤라 사용자가 다시 시도할 수 없다 → 단계마다 1번 더 시도하고, 그래도 실패한 단계는 건너뛰고 끝까지 진행한 뒤
+// 실패 목록을 돌려준다(Cloudflare Workers 로그에 '탈퇴 정리 실패'로 남음 → 운영자가 마저 지움)
+async function deleteAccountData(token, uid) {
+  const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+  let total = 0; const failed = [];
+  const step = async (label, fn) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { total += await fn(); return; }
+      catch (e) { if (attempt) { failed.push(label); console.error('탈퇴 정리 실패', uid, label, e.message); } }
+    }
+  };
+  for (const [parent, col] of [[`users/${uid}`, 'cards'], [`lunch_logs/${uid}`, 'picks'], [`lunch_logs/${uid}`, 'connectShown']]) await step(`${parent}/${col}`, () => deleteMatching(token, parent, col, null));
+  for (const [col, field] of [['card_updates', 'ownerUid'], ['dicaClaims', 'uid'], ['cardSaves', 'owner'], ['cardSaves', 'saver'], ['rewardSaves', 'owner'], ['rewardSaves', 'saver'], ['lunch_events', 'uid']]) await step(`${col}.${field}`, () => deleteMatching(token, '', col, [field, uid]));
+  const docs = [`cardStats/${uid}`, `lunch_logs/${uid}`, ...['dica', 'bizhome', 'mandu'].map(b => `bannerClicks/${b}/byUser/${uid}`), `users/${uid}`];
+  await step('docs', async () => { await commitWrites(token, docs.map(d => ({ delete: `${base}/${d}` }))); return docs.length; });
+  return { total, failed };
+}
+// 로그인 토큰 → { uid, authTime(ms) } — 계정 삭제는 이 토큰으로 최근에 로그인한 경우만(훔친 오래된 로그인으로 계정을 지우지 못하게)
+// 토큰이 진짜인지는 Google(accounts:lookup)이 확인하고, 로그인 시각은 그 토큰 안의 auth_time을 읽는다
+// (계정의 lastLoginAt은 다른 기기에서 로그인해도 바뀌어서, 오래된 토큰이 '최근 로그인'으로 통과할 수 있음)
+const ACCOUNT_DELETE_LOGIN_WINDOW = 10 * 60 * 1000;
+async function lookupAccount(idToken) {
+  if (!idToken) return null;
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }),
+  });
+  const u = (await res.json().catch(() => ({}))).users?.[0];
+  if (!u || !u.localId) return null;
+  let authTime = 0;
+  try {
+    const p = String(idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(p + '='.repeat((4 - p.length % 4) % 4)));
+    if (claims.sub === u.localId) authTime = Number(claims.auth_time) * 1000 || 0;
+  } catch (e) {}
+  return { uid: u.localId, authTime };
 }
 const AI_SEARCH_DAILY = 30;   // 문장 검색: 한 사람 하루 30번
 
@@ -513,6 +596,7 @@ JSON으로만 답해: ${shape}`;
 // 원본 이미지는 여기서 읽기만 하고 저장하지 않는다(캐시에는 추출 결과 JSON만 남음).
 const IMPORT_DAILY_PER_DEVICE = 5;   // 기기당 하루 5회
 const IMPORT_DAILY_PER_IP = 40;      // 같은 와이파이(BNI 모임 장소)에서 여러 명이 쓰는 경우를 고려해 IP는 넉넉하게
+const IMPORT_DAILY_TOTAL = 300;      // 하루 전체 합계 — 기기 ID·IP를 바꿔 가며 부르는 경우의 비용 상한
 // 전화번호를 010-0000-0000 형식으로 (010.5456.8274, +82 10 …, 공백·괄호 표기 대응)
 function normPhone(v) {
   let d = String(v || '').replace(/[^0-9+]/g, '');
@@ -612,9 +696,52 @@ async function isAdminToken(idToken) {
     return !!(u && u.emailVerified && AUTOCARD_ADMINS.includes(String(u.email || '').toLowerCase()));
   } catch (e) { return false; }   // 확인 실패 시 일반 사용자로 취급
 }
+// 로그인 토큰 → { uid, admin } (없거나 틀리면 null). 한 번 조회로 사람 확인과 관리자 확인을 같이 한다
+async function lookupToken(idToken) {
+  if (!idToken) return null;
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }),
+    });
+    const u = (await res.json()).users?.[0];
+    if (!u || !u.localId) return null;
+    return { uid: u.localId, admin: !!(u.emailVerified && AUTOCARD_ADMINS.includes(String(u.email || '').toLowerCase())) };
+  } catch (e) { return null; }
+}
+// ── 하루 사용 한도(KV 카운터) ──
+// 왜: 입력 길이를 잘라도 '1회 비용'만 묶일 뿐 '횟수'는 무제한이었다(2026-11 감사 SC-01). 사람별 한도와 하루 전체 한도(차단기)를 같이 건다.
+// KV 바인딩이 없으면(로컬 시험) 제한 없이 동작 — 예전 importRateLimit과 같은 규칙.
+// KV는 같은 키를 1초에 한 번만 쓸 수 있다. 쓰기가 실패하면 1.1초 뒤 한 번 더 써 보고(같은 사람이 잇달아 누른 정도는 통과),
+// 그래도 실패하면 허용하지 않고 막는다(초당 수십 번씩 몰아치는 공격 중에는 막히는 쪽이 안전)
+const AC_AI_DAILY_PER_IP = 20;       // 로그인 없이 쓰는 오토명함 AI(문구 초안·번역): IP당 하루
+const AC_AI_DAILY_PER_USER = 60;     // 로그인한 사람: 하루
+const AC_AI_DAILY_ANON_TOTAL = 500;  // 로그인 없는 호출 전체의 하루 합계 — 최악의 하루 비용 상한
+const ORIENT_DAILY = 200;            // 위아래 판별: 한 사람 하루
+async function overDailyLimit(env, checks) {
+  if (!env.OCR_CACHE) return false;
+  const day = new Date().toISOString().slice(0, 10);
+  const keys = checks.map(([k, max]) => [`rl:${k}:${day}`, max]);
+  const counts = await Promise.all(keys.map(([k]) => env.OCR_CACHE.get(k).then(v => Number(v) || 0)));
+  if (counts.some((c, i) => c >= keys[i][1])) return true;
+  const put = (k, v) => env.OCR_CACHE.put(k, v, { expirationTtl: 60 * 60 * 26 });
+  try { await Promise.all(keys.map(([k], i) => put(k, String(counts[i] + 1)).catch(() => new Promise(r => setTimeout(r, 1100)).then(() => put(k, String(counts[i] + 1)))))); }
+  catch (e) { return true; }
+  return false;
+}
+// 오토명함 AI(문구 초안·번역) 입구: 관리자는 무제한, 로그인한 사람은 사람별, 로그인 안 한 사람은 IP별 + 전체 합계
+async function autocardAiGate(env, request, idToken) {
+  if (!env.OCR_CACHE) return null;
+  const who = await lookupToken(idToken);
+  if (who && who.admin) return null;
+  const ip = request.headers.get('CF-Connecting-IP') || 'noip';
+  const checks = who ? [[`ac-ai:uid:${who.uid}`, AC_AI_DAILY_PER_USER]] : [[`ac-ai:ip:${ip}`, AC_AI_DAILY_PER_IP], ['ac-ai:anon-total', AC_AI_DAILY_ANON_TOTAL]];
+  if (await overDailyLimit(env, checks)) return json({ error: '오늘 AI 문구 만들기를 모두 썼어요. 내일 다시 하거나 직접 입력해 주세요.', limited: true }, 429);
+  return null;
+}
 // ── 자동 명함: 목록에 없는 언어의 화면 문구를 AI가 번역(언어·원문별로 KV에 영구 저장 → 두 번째 사람부터 즉시) ──
 // 원문(영어)은 앱이 보낸다. 캐시 키에 원문 해시가 들어가므로 누가 이상한 원문을 보내도 그 사람에게만 영향.
 const UI_DAILY_PER_IP = 8;   // 새 언어 번역(캐시 없음)만 셈 — 같은 와이파이에서 여러 언어가 들어와도 충분
+const UI_DAILY_TOTAL = 40;   // 새 언어 번역 하루 전체 합계(1회에 AI 호출이 최대 6번이라 비용이 큼)
 async function autocardUi(env, request, body) {
   const lang = String(body.lang || ''), name = autocardLangName(lang);
   if (!name) return json({ error: 'unsupported language' }, 400);
@@ -628,10 +755,8 @@ async function autocardUi(env, request, body) {
   if (env.OCR_CACHE) {
     const hit = await env.OCR_CACHE.get(cacheKey, 'json');
     if (hit) return json({ strings: hit, cached: true });
-    const day = new Date().toISOString().slice(0, 10), rk = `ac-uirl:ip:${request.headers.get('CF-Connecting-IP') || 'noip'}:${day}`;
-    const n = Number(await env.OCR_CACHE.get(rk)) || 0;
-    if (n >= UI_DAILY_PER_IP) return json({ error: 'daily limit', limited: true }, 429);
-    await env.OCR_CACHE.put(rk, String(n + 1), { expirationTtl: 60 * 60 * 26 });
+    const ip = request.headers.get('CF-Connecting-IP') || 'noip';
+    if (await overDailyLimit(env, [[`ac-ui:ip:${ip}`, UI_DAILY_PER_IP], ['ac-ui:total', UI_DAILY_TOTAL]])) return json({ error: 'daily limit', limited: true }, 429);
   }
   // 한 번에 다 보내면 응답이 길어져 느리고 잘릴 수 있어 60개씩 나눠 동시에 번역
   const keys = Object.keys(norm), chunks = [];
@@ -666,10 +791,11 @@ const ORIENT_MODELS = ['claude-haiku-5-5', 'claude-haiku-4-5-20251001'];
 const orientExtra = model => model === 'claude-haiku-5-5' ? { body: { output_config: { effort: 'low' } } } : null;
 async function orientCheck(env, body) {
   const { image, hash, idToken } = body;
-  await verifyIdToken(idToken);
+  const uid = await verifyIdToken(idToken);
   if (!image || image.length > 400_000) return json({ error: '사진이 없거나 너무 커요' }, 400);
   const cacheKey = hash && /^[a-f0-9]{64}$/.test(hash) ? 'orient:v1:' + hash : '';
   if (cacheKey && env.OCR_CACHE) { const hit = await env.OCR_CACHE.get(cacheKey, 'json'); if (hit) return json({ ...hit, cached: true }); }
+  if (await overDailyLimit(env, [[`orient:${uid}`, ORIENT_DAILY]])) return json({ error: '오늘 사진 방향 확인을 모두 썼어요', limited: true }, 429);
   const r = await callClaude(env, [
     { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
     { type: 'text', text: '명함 사진이다. 글자가 바로 서 있으면 false, 위아래가 뒤집혀(180° 회전) 있으면 true. JSON만: {"upsideDown": true 또는 false}' },
@@ -723,15 +849,10 @@ JSON만: {"name":"","company":"","title":"","phone":"","email":""}`;
 }
 
 async function importRateLimit(env, request, deviceId) {
-  if (!env.OCR_CACHE) return null;   // KV 바인딩이 없으면 제한 없이 동작(캐시도 없음)
-  const day = new Date().toISOString().slice(0, 10);
   const ip = request.headers.get('CF-Connecting-IP') || 'noip';
   const dev = /^[A-Za-z0-9-]{8,64}$/.test(deviceId || '') ? deviceId : 'nodev-' + ip;
-  const keys = [[`ac-rl:dev:${dev}:${day}`, IMPORT_DAILY_PER_DEVICE], [`ac-rl:ip:${ip}:${day}`, IMPORT_DAILY_PER_IP]];
-  const counts = await Promise.all(keys.map(([k]) => env.OCR_CACHE.get(k).then(v => Number(v) || 0)));
-  if (counts.some((c, i) => c >= keys[i][1])) return json({ error: '오늘 이미지로 시작하기를 모두 썼어요(하루 5번). 내일 다시 하거나 처음부터 입력해주세요.', limited: true }, 429);
-  await Promise.all(keys.map(([k], i) => env.OCR_CACHE.put(k, String(counts[i] + 1), { expirationTtl: 60 * 60 * 26 })));
-  return null;
+  const limited = await overDailyLimit(env, [[`ac-imp:dev:${dev}`, IMPORT_DAILY_PER_DEVICE], [`ac-imp:ip:${ip}`, IMPORT_DAILY_PER_IP], ['ac-imp:total', IMPORT_DAILY_TOTAL]]);
+  return limited ? json({ error: '오늘 이미지로 시작하기를 모두 썼어요(하루 5번). 내일 다시 하거나 처음부터 입력해주세요.', limited: true }, 429) : null;
 }
 async function autocardImport(env, request, body) {
   const { image, mediaType, hash, deviceId, idToken } = body;
@@ -968,9 +1089,60 @@ export default {
         return json({ ok: true });
       }
 
-      // ── 자동 명함 AI (로그인 없이 호출 — 입력 길이·출력 토큰을 작게 잘라 비용을 묶어둠) ──
-      if (url.pathname === '/autocard/draft') return await autocardDraft(env, await request.json());
-      if (url.pathname === '/autocard/translate') return await autocardTranslate(env, await request.json());
+      // ── 명함 업데이트 알림 보내기: 명함 주인만 ──
+      // 왜: 예전에는 화면이 card_updates에 직접 썼고, 규칙이 '새 데이터의 주인 = 나'만 봐서 남의 명함 알림을 덮어쓸 수 있었다(감사 SC-02).
+      // 이제 Worker가 주인을 확인한 뒤 서비스 계정으로 쓴다(규칙은 화면의 쓰기를 모두 막음).
+      if (url.pathname === '/card/notice') {
+        const { idToken, url: cardUrl, notice, name } = await request.json();
+        const uid = await verifyIdToken(idToken);
+        const link = String(cardUrl || '').trim().slice(0, 300), text = String(notice || '').trim().slice(0, 80);
+        const key = noticeKey(link);
+        if (!key || !/^https?:\/\//i.test(link)) return json({ error: '명함 주소가 올바르지 않아요' }, 400);
+        if (!text) return json({ error: '업데이트 내용을 입력해 주세요' }, 400);
+        const fbToken = await firebaseAccessToken(env);
+        const owner = await cardOwner(fbToken, link);   // 확인된 주인(자동 명함 ownerUid · 비즈홈 등록 기록)
+        if (owner && owner !== uid) return json({ error: '이 명함의 주인만 알림을 보낼 수 있어요' }, 403);
+        if (!owner) {
+          // 아직 주인 기록이 없는 링크: 내 계정에 등록한 내 명함 주소이고, 다른 사람이 먼저 쓴 알림이 없을 때만
+          const me = await getUserDoc(fbToken, uid);
+          const mine = [me.bizhomeUrl, me.autocardUrl, me.dicaUrl].some(x => typeof x === 'string' && noticeKey(x) === key);
+          if (!mine) return json({ error: '내 명함으로 등록한 주소만 알림을 보낼 수 있어요' }, 403);
+          const prev = await getDocPlain(fbToken, 'card_updates/' + encodeURIComponent(key));
+          if (prev && prev.ownerUid && prev.ownerUid !== uid) return json({ error: '이 명함의 주인만 알림을 보낼 수 있어요' }, 403);
+        }
+        const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+        await commitWrites(fbToken, [{ update: { name: `${base}/card_updates/${key}`, fields: {
+          url: { stringValue: link }, notice: { stringValue: text }, updatedAt: { stringValue: new Date().toISOString() },
+          ownerUid: { stringValue: uid }, ownerName: { stringValue: String(name || '').slice(0, 40) } } } }]);
+        return json({ ok: true });
+      }
+
+      // ── 회원 탈퇴: 로그인 계정을 먼저 지우고, 그다음 내 데이터를 서버에서 지운다 ──
+      // 왜: 예전에는 규칙이 내 문서 삭제를 막아 탈퇴가 항상 실패했다(감사 PV-01). 그렇다고 규칙으로 화면에 문서 삭제를 열면
+      //     문서를 지웠다 다시 만들어 가입 장수·보너스를 계속 다시 받을 수 있다. 그래서 계정 삭제와 데이터 삭제를 서버가 한 번에 한다.
+      //     계정 삭제가 실패하면 아무것도 지우지 않는다. 명함 사진(Storage)과 모임 정리는 화면이 이 주소를 부르기 전에 한다.
+      if (url.pathname === '/account/delete') {
+        const { idToken } = await request.json();
+        const who = await lookupAccount(idToken);
+        if (!who) return json({ error: '로그인이 필요해요' }, 401);
+        if (!(Date.now() - who.authTime <= ACCOUNT_DELETE_LOGIN_WINDOW)) return json({ error: '보안을 위해 다시 로그인한 뒤 계정 삭제를 눌러 주세요', needRelogin: true }, 401);
+        const gToken = await saAccessToken(env, 'https://www.googleapis.com/auth/cloud-platform');
+        const del = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT}/accounts:delete`, {
+          method: 'POST', headers: { Authorization: 'Bearer ' + gToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: who.uid }) });
+        if (!del.ok) return json({ error: '계정을 지우지 못했어요. 잠시 후 다시 시도하고, 계속되면 관리자에게 알려 주세요' }, 502);
+        let r = { total: 0, failed: ['all'] };
+        try { r = await deleteAccountData(await firebaseAccessToken(env), who.uid); }
+        catch (e) { console.error('탈퇴 정리 실패', who.uid, 'all', e.message); }   // 서비스 계정 토큰 발급 실패 등 — 계정은 이미 지워짐
+        return json({ ok: true, deleted: r.total, ...(r.failed.length ? { incomplete: r.failed } : {}) });
+      }
+
+      // ── 자동 명함 AI (로그인 없이도 호출 — 1회 비용은 입력·출력을 잘라 묶고, 횟수는 autocardAiGate가 하루 한도로 묶는다) ──
+      if (url.pathname === '/autocard/draft' || url.pathname === '/autocard/translate') {
+        const body = await request.json();
+        const limited = await autocardAiGate(env, request, body.idToken);
+        if (limited) return limited;
+        return url.pathname === '/autocard/draft' ? await autocardDraft(env, body) : await autocardTranslate(env, body);
+      }
       if (url.pathname === '/autocard/import') return await autocardImport(env, request, await request.json());
       if (url.pathname === '/profile/scan') return await profileScan(env, await request.json());
       if (url.pathname === '/orient') return await orientCheck(env, await request.json());
@@ -1006,15 +1178,6 @@ export default {
           if (/ALREADY_EXISTS|already exists/i.test(e.message)) return json({ ok: true, credits: pack.n, duplicate: true });
           throw e;
         }
-      }
-
-      // ── 기존: 텍스트 파싱 ──
-      if (url.pathname === '/ocr-parse') {
-        const { rawText } = await request.json();
-        const result = await callClaude(env, [
-          { type: 'text', text: `다음 명함 텍스트에서 정보를 추출해 JSON으로만 답해. 없으면 빈 문자열.\n{"name":"","nameEn":"","title":"","company":"","phone":"","email":""}\n\n${rawText}` },
-        ], 500);
-        return json(result);
       }
 
       // ── 문장 검색: "지난달 부산 행사에서 만난 세무사"처럼 문장으로 명함 찾기 ──
