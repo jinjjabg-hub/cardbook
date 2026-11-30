@@ -125,6 +125,71 @@ const OCR_SCHEMA = `{
   "uncertain": []
 }`;
 
+// ── 동영상으로 여러 장(/ocr-frame): 명함 여러 장을 늘어놓고 훑어 찍은 영상에서 앱이 고른 장면 한 장씩 ──
+// 왜: 30장을 한 장씩 찍으면 오래 걸림. 영상 한 번이면 끝나지만 같은 명함이 여러 장면에 겹쳐 나옴
+//     → 장면마다 "온전히 보이는 명함"만 읽고, 같은 사람(전화·이메일·이름+회사)은 한 번만 장수를 뺀다
+// 장수 계산은 영상 하나(sid)마다 KV에 본 사람 목록을 두고 새 사람만 차감. 앱은 장면을 순서대로 보냄
+const FRAME_DAILY = 400;      // 한 사람 하루 장면 수(영상 10개쯤) — AI 비용 상한
+const FRAME_PER_VIDEO = 60;   // 영상 하나에서 받는 장면 수
+const FRAME_SCHEMA = `{"cards":[{"box":[x1,y1,x2,y2], ...아래 명함 칸...}]}
+명함 칸: ${OCR_SCHEMA}`;
+function cardKey(c) {
+  const d = String(c.phone || '').replace(/[^0-9]/g, '');
+  if (d.length >= 9) return 'p:' + d.slice(-10);
+  const e = String(c.email || '').trim().toLowerCase();
+  if (e.includes('@')) return 'e:' + e;
+  const n = String(c.name || '').replace(/\s+/g, '');
+  return n ? 'n:' + n + '|' + String(c.company || '').replace(/\s+/g, '').toLowerCase() : '';
+}
+function spendN(st, n) { for (let i = 0; i < n; i++) spendOne(st); return st; }
+async function ocrFrame(env, body) {
+  const { image, idToken, sid } = body || {};
+  if (!image) return json({ error: 'image required' }, 400);
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(sid || '')) return json({ error: 'sid required' }, 400);
+  const uid = await verifyIdToken(idToken);
+  const fbToken = await firebaseAccessToken(env);
+  const sk = `vscan:${uid}:${sid}`;
+  const sess = (env.OCR_CACHE && await env.OCR_CACHE.get(sk, 'json')) || { keys: [], frames: 0 };
+  if (sess.frames >= FRAME_PER_VIDEO) return json({ error: `영상 하나에서는 장면 ${FRAME_PER_VIDEO}개까지 읽어요`, limited: true }, 429);
+  const st = await ensureCredits(fbToken, uid);
+  if (st.total <= 0) return json({ error: '스캔 장수를 다 썼어요. 충전하면 바로 이어서 스캔할 수 있어요', needCharge: true }, 402);
+  if (await overDailyLimit(env, [[`frame:${uid}`, FRAME_DAILY]])) return json({ error: '오늘 동영상 스캔을 모두 썼어요. 내일 다시 해 주세요', limited: true }, 429);
+  const result = await callClaude(env, [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
+    { type: 'text', text: `탁자 위에 명함 여러 장을 늘어놓고 찍은 동영상의 한 장면이야. 이 장면에서 글자를 읽을 수 있는 명함을 하나씩 읽어 아래 JSON으로만 답해. 마크다운 없이 JSON만.
+- 화면 가장자리에 잘리거나 흐려서 이름·전화번호를 못 읽는 명함은 빼(다른 장면에서 다시 나옴).
+- box: 그 명함의 위치. 이미지 왼쪽 위가 0,0 오른쪽 아래가 1000,1000인 좌표로 [왼쪽, 위, 오른쪽, 아래].
+- 명함이 없으면 {"cards":[]}.
+${SCAN_RULES}
+${FRAME_SCHEMA}` },
+  ], 8000, SCAN_MODELS, scanExtra);
+  const seen = new Set(sess.keys);
+  const out = []; let fresh = 0, locked = 0;
+  for (const c of Array.isArray(result.cards) ? result.cards : []) {
+    if (!c || typeof c !== 'object') continue;
+    const key = cardKey(c);
+    if (!key) continue;
+    c.uncertain = Array.isArray(c.uncertain) ? [...new Set(c.uncertain.filter(k => SCAN_FIELDS.includes(k)))] : [];
+    c.box = Array.isArray(c.box) && c.box.length === 4 && c.box.every(v => Number.isFinite(+v)) ? c.box.map(v => Math.max(0, Math.min(1000, +v))) : null;
+    c.key = key;
+    if (!seen.has(key)) {
+      if (fresh >= st.total) { locked++; continue; }   // 장수가 모자라면 새 사람은 더 읽지 않음
+      seen.add(key); fresh++;
+    }
+    out.push(c);
+  }
+  sess.keys = [...seen]; sess.frames++;
+  if (env.OCR_CACHE) await env.OCR_CACHE.put(sk, JSON.stringify(sess), { expirationTtl: 60 * 60 * 6 });
+  if (fresh) {
+    const base_ = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
+    await commitWrites(fbToken, [
+      statePatch(uid, spendN(st, fresh)),
+      { transform: { document: `${base_}/users/${uid}`, fieldTransforms: [ { fieldPath: 'scanTotal', increment: { integerValue: String(fresh) } } ] } },
+    ]).catch(() => {});
+  }
+  return json({ cards: out, charged: fresh, locked, needCharge: locked > 0, creditsLeft: st.total });
+}
+
 // ── Firebase 서비스 계정으로 Firestore 쓰기 (결제 확인 후 장수 충전은 서버만 할 수 있어야 함) ──
 const _tokenCache = {};   // scope → { token, exp }
 function b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -959,6 +1024,8 @@ export default {
         ]).catch(() => {});
         return json({ ...result, creditsLeft: st.total });
       }
+
+      if (url.pathname === '/ocr-frame') return await ocrFrame(env, await request.json());
 
       // ── 만두 연결: 카드마다 "만두로 연락하기"를 보여줄 수 있는지 (카드 주인 계정 이메일 → 없으면 명함에 적힌 이메일) ──
       if (url.pathname === '/mandu/match') {
