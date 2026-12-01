@@ -16,6 +16,7 @@
 <script src="card-camera.js"></script>
 <script src="card-render.js"></script>
 <script src="card-adjust.js"></script>
+<script src="card-video.js"></script>
 <!-- 추가 기능(소개하기·다시 연락·태그·모임·문장 검색·행사 모드·통계). 본문 스크립트보다 먼저 불러와야 로그인 직후 화면을 그릴 때 함수가 준비돼 있다 -->
 <script src="features.js?v=2"></script>
 <style>
@@ -3631,6 +3632,7 @@ function renderOcrBatch() {
   const box = document.getElementById('scanStep4');
   const rows = _ocrBatch.map((p, i) => p._ok ? `
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,0.9)">
+      ${p._jpeg ? `<img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">` : ''}
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input class="ocr-input" data-i="${i}" data-k="name" value="${_cbEsc(p.name||'')}" placeholder="이름" style="flex:1">
         <input class="ocr-input" data-i="${i}" data-k="chapter" list="chapterList" placeholder="챕터" autocomplete="off" value="${_cbEsc(guessChapter(p.bni))}" style="flex:1">
@@ -3649,6 +3651,84 @@ function renderOcrBatch() {
   box.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { _ocrBatch[el.dataset.i][el.dataset.k] = el.value; });
   _ocrBatch.forEach(p => { if(p._ok && !p.chapter) p.chapter = guessChapter(p.bni); });
 }
+
+// ===== 동영상으로 여러 장 =====
+// 탁자에 명함을 늘어놓고 천천히 훑어 찍은 영상 → 선명한 장면 고르기(card-video.js) → 장면마다 여러 장 읽기(Worker /ocr-frame)
+// → 같은 사람은 하나로 합쳐 '여러 장 결과' 화면에서 확인·저장. 장수는 새로 읽은 사람 수만큼만 빠짐(서버가 셈)
+window.cbxVideo = function() {
+  if(!window.CardVideo) { showToast('이 브라우저에선 동영상 스캔을 못 써요'); return; }
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Noto Sans KR',sans-serif;color:#16305e">
+    <div style="font-size:17px;font-weight:800;margin-bottom:12px">🎬 동영상으로 여러 장</div>
+    <div style="font-size:14px;line-height:1.8">✅ 명함을 <b>겹치지 않게</b> 탁자에 늘어놓기<br>
+    ✅ 한 화면에 <b>2~4장</b> 보이게 폰을 가까이<br>✅ 줄을 따라 <b>천천히</b> 훑기(한 줄에 5초쯤)<br>✅ 다 찍으면 영상을 그대로 고르기
+    <br><span style="color:#64748b;font-size:12px">겹쳐 찍힌 같은 명함은 한 번만 저장·차감돼요</span></div>
+    <button data-a="cam" style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700">🎥 지금 촬영하기</button>
+    <button data-a="file" style="margin-top:8px;width:100%;padding:12px;border:1.5px solid rgba(37,99,235,.25);border-radius:12px;background:#fff;color:#16305e;font-size:14px;font-weight:700">🖼️ 찍어 둔 영상 고르기</button>
+    <button data-a="x" style="margin-top:6px;width:100%;padding:8px;border:0;background:none;color:#64748b;font-size:13px">닫기</button></div>`;
+  d.onclick = e => {
+    const a = e.target.dataset && e.target.dataset.a;
+    if(e.target === d || a === 'x') d.remove();
+    else if(a) { d.remove(); document.getElementById(a === 'cam' ? 'ocrVideoCam' : 'ocrVideoFile').click(); }
+  };
+  document.body.appendChild(d);
+};
+
+window.handleOcrVideo = async function(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  if(!currentUser) { showToast('❌ 로그인이 필요해요'); return; }
+  document.getElementById('scanStep1').style.display = 'none';
+  document.getElementById('scanStep3').style.display = 'none';
+  document.getElementById('scanStep4').style.display = 'none';
+  const step2 = document.getElementById('scanStep2');
+  step2.style.display = 'block';
+  const msg = step2.querySelector('.ocr-loading div:nth-child(2)'), sub = step2.querySelector('.ocr-loading div:nth-child(3)');
+  const back = () => { step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'block'; msg.textContent = '명함 인식 중...'; sub.textContent = '잠시만 기다려주세요'; };
+  let frames;
+  try {
+    frames = await CardVideo.pickFrames(file, { onProgress: (i, n, label) => { msg.textContent = '🎬 ' + label; sub.textContent = Math.round(i / Math.max(1, n) * 100) + '%'; } });
+  } catch(err) { back(); showToast('❌ ' + err.message, 3500); return; }
+  const sid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const found = new Map();   // 같은 사람 → { card, frame, area, filled }
+  let done = 0, charged = 0, stop = '';
+  const filled = c => ['name','title','company','phone','email','address','industry','services'].filter(k => (c[k] || '').trim()).length;
+  const runOne = async i => {
+    const idToken = await _idToken();
+    const r = await (await fetch(CB_WORKER_URL + '/ocr-frame', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: frames[i].jpeg, sid, idToken }) })).json();
+    if(r.error && !r.cards) { stop = r.error; if(r.needCharge) setTimeout(openChargeModal, 300); return; }
+    charged += r.charged || 0;
+    if(r.needCharge && !stop) { stop = '스캔 장수가 모자라 일부 명함은 읽지 못했어요'; setTimeout(openChargeModal, 300); }
+    for(const c of r.cards || []) {
+      const key = c.key || CardVideo.cardKey(c); if(!key) continue;
+      const b = c.box || [0, 0, 1000, 1000], area = (b[2] - b[0]) * (b[3] - b[1]);
+      const cur = found.get(key), f = filled(c);
+      if(!cur || f > cur.filled || (f === cur.filled && area > cur.area)) found.set(key, { card: c, frame: i, area, filled: f });
+    }
+  };
+  // 두 줄로 나눠 동시에: 앞쪽 절반·뒤쪽 절반(서로 다른 명함이 찍혔을 가능성이 커서 같은 사람을 두 번 세는 일이 적음)
+  const half = Math.ceil(frames.length / 2);
+  const lane = async (from, to) => { for(let i = from; i < to && !stop; i++) {
+    try { await runOne(i); } catch(err) { console.warn('장면 읽기 실패', i, err); }
+    done++; msg.textContent = `명함 읽는 중... 장면 ${done} / ${frames.length}`; sub.textContent = `지금까지 ${found.size}명`;
+  } };
+  await Promise.all([lane(0, half), lane(half, frames.length)]);
+  if(!found.size) { back(); showToast('❌ ' + (stop || '영상에서 명함을 찾지 못했어요. 더 가까이, 천천히 찍어 주세요'), 4000); return; }
+  msg.textContent = '명함 부분 잘라내는 중...';
+  const list = [];
+  for(const { card, frame } of found.values()) {
+    let img = '';
+    try { img = await CardVideo.cropCard(frames[frame].blob, card.box); } catch(err) {}
+    list.push({ ...card, _ok: true, _jpeg: img, _full: img });
+  }
+  back(); step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'none';
+  _ocrBatch = list;
+  renderOcrBatch();
+  showToast(`🎬 ${list.length}명 찾았어요` + (charged ? ` · ${charged}장 사용` : '') + (stop ? ' · ' + stop : ''), 4000);
+};
 
 window.saveOcrBatch = async function() {
   if(!currentUser) { showToast('❌ 로그인 필요'); return; }
@@ -3974,6 +4054,7 @@ window.saveContactCard = async function() {
           <input class="ocr-input" id="eventName" maxlength="30" placeholder="행사·모임 이름 (예: 11월 부산 박람회)" oninput="cbxSetEvent(this.value)" autocomplete="off"/>
           <div style="font-size:11.5px;color:#64748b;margin:6px 0 10px;line-height:1.6">적어 두면 오늘 넣는 명함마다 <b>만난 곳</b>과 <b>태그</b>로 자동 기록돼요</div>
           <button onclick="cbxBurst()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">📸 연속 촬영 → 한꺼번에 인식</button>
+          <button onclick="cbxVideo()" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">🎬 동영상으로 여러 장 한 번에 (베타)</button>
         </div>
       </div>
       <!-- 단계2: OCR 처리 중 -->
@@ -4095,6 +4176,8 @@ window.saveContactCard = async function() {
     <!-- 숨겨진 파일 input -->
     <datalist id="chapterList"></datalist>
     <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none" onchange="handleOcrFile(event)"/>
+    <input type="file" id="ocrVideoCam" accept="video/*" capture="environment" style="display:none" onchange="handleOcrVideo(event)"/>
+    <input type="file" id="ocrVideoFile" accept="video/*" style="display:none" onchange="handleOcrVideo(event)"/>
     <input type="file" id="ocrCamInput" accept="image/*" capture="environment" style="display:none" onchange="handleCamPhoto(event)"/>
   </div>
 </div>
