@@ -3646,7 +3646,7 @@ function renderOcrBatch() {
   box.innerHTML = `
     <div style="font-size:12px;color:#64748b;margin-bottom:12px">✏️ ${okCount}장 인식됐어요. 이름·전화만 확인하고 한 번에 저장하세요</div>
     ${rows}
-    <button class="ocr-save-btn" onclick="saveOcrBatch()">💾 ${okCount}장 모두 저장</button>`;
+    <button class="ocr-save-btn" onclick="saveOcrBatch(this)">💾 ${okCount}장 모두 저장</button>`;
   box.style.display = 'block';
   box.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { _ocrBatch[el.dataset.i][el.dataset.k] = el.value; });
   _ocrBatch.forEach(p => { if(p._ok && !p.chapter) p.chapter = guessChapter(p.bni); });
@@ -3693,6 +3693,7 @@ window.handleOcrVideo = async function(e) {
   } catch(err) { back(); showToast('❌ ' + err.message, 3500); return; }
   const sid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const found = new Map();   // 같은 사람 → { card, frame, area, filled }
+  const frameBoxes = [];     // 장면마다 명함 위치들 — 자를 때 옆 명함을 피하려고
   let done = 0, charged = 0, stop = '';
   const filled = c => ['name','title','company','phone','email','address','industry','services'].filter(k => (c[k] || '').trim()).length;
   const runOne = async i => {
@@ -3702,6 +3703,7 @@ window.handleOcrVideo = async function(e) {
     if(r.error && !r.cards) { stop = r.error; if(r.needCharge) setTimeout(openChargeModal, 300); return; }
     charged += r.charged || 0;
     if(r.needCharge && !stop) { stop = '스캔 장수가 모자라 일부 명함은 읽지 못했어요'; setTimeout(openChargeModal, 300); }
+    frameBoxes[i] = (r.cards || []).map(c => c.box).filter(Boolean);
     for(const c of r.cards || []) {
       const key = c.key || CardVideo.cardKey(c); if(!key) continue;
       const b = c.box || [0, 0, 1000, 1000], area = (b[2] - b[0]) * (b[3] - b[1]);
@@ -3721,7 +3723,7 @@ window.handleOcrVideo = async function(e) {
   const list = [];
   for(const { card, frame } of found.values()) {
     let img = '';
-    try { img = await CardVideo.cropCard(frames[frame].blob, card.box); } catch(err) {}
+    try { img = await CardVideo.cropCard(frames[frame].blob, card.box, (frameBoxes[frame] || []).filter(b => b !== card.box)); } catch(err) {}
     list.push({ ...card, _ok: true, _jpeg: img, _full: img });
   }
   back(); step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'none';
@@ -3730,13 +3732,29 @@ window.handleOcrVideo = async function(e) {
   showToast(`🎬 ${list.length}명 찾았어요` + (charged ? ` · ${charged}장 사용` : '') + (stop ? ' · ' + stop : ''), 4000);
 };
 
-window.saveOcrBatch = async function() {
+// 저장 버튼: 누르자마자 '저장 중…'으로 바뀌고 끝날 때까지 다시 못 누름
+// 왜: 여러 장 저장은 시간이 걸리는데 아무 표시가 없어 몇 번씩 누르게 되고, 누른 만큼 중복 저장됐음
+function _busyBtn(btn, text) {
+  if(!btn) btn = { dataset: {}, style: {} };
+  if(btn.dataset.busy) return null;
+  const old = btn.innerHTML;
+  btn.dataset.busy = '1'; btn.disabled = true; btn.style.opacity = '.65'; btn.style.cursor = 'wait'; btn.innerHTML = text;
+  const f = t => { btn.innerHTML = t; };
+  f.done = () => { delete btn.dataset.busy; btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; btn.innerHTML = old; };
+  return f;
+}
+let _savingBatch = false;
+window.saveOcrBatch = async function(btn) {
   if(!currentUser) { showToast('❌ 로그인 필요'); return; }
+  if(_savingBatch) return;
   const list = _ocrBatch.filter(p => p._ok && (p.name||'').trim());
   if(list.length === 0) { showToast('❌ 저장할 명함이 없어요'); return; }
+  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  _savingBatch = true;
   try {
     let n = 0, m = 0; const newIds = [];
     for(const p of list) {
+      busy(`⏳ 저장 중... ${n + m + 1} / ${list.length}`);
       const r = await upsertCard(cbxEventPatch({
         name: p.name.trim(), nameEn: p.nameEn||'', title: p.title||'', company: (p.company||'').trim(),
         phone: (p.phone||'').trim(), email: p.email||'', industry: p.industry||'', address: p.address||'',
@@ -3747,6 +3765,8 @@ window.saveOcrBatch = async function() {
       if(img) await db.collection('users').doc(currentUser.uid).collection('cards').doc(r.docId).update({ image: img });
       if(r.merged) m++; else { n++; newIds.push(r.docId); }
     }
+    _ocrBatch = [];   // 저장 끝난 목록은 비워서 다시 눌러도 또 저장되지 않게
+    busy('✅ 저장 완료');
     document.getElementById('scanModal').style.display = 'none';
     document.getElementById('scanStep4').style.display = 'none';
     document.getElementById('scanStep1').style.display = 'block';
@@ -3754,10 +3774,12 @@ window.saveOcrBatch = async function() {
     await loadCards();
     askPhoneSave(newIds);
   } catch(e) { showToast('❌ ' + e.message); }
+  finally { _savingBatch = false; busy.done(); }
 };
 
-window.saveOcrCard = async function() {
+window.saveOcrCard = async function(btn) {
   if(!currentUser) { showToast('❌ 로그인 필요'); return; }
+  if(window._savingCard) return;
   const card = {
     name:    document.getElementById('ocrName').value.trim(),
     nameEn:  document.getElementById('ocrNameEn').value.trim(),
@@ -3778,6 +3800,8 @@ window.saveOcrCard = async function() {
   if(_fd && _fd.value) card.followUp = cbxDay(Number(_fd.value));   // 저장하면서 다시 연락할 날 지정
   if(_fd) _fd.value = '';
   cbxEventPatch(card);   // 행사 모드: 만난 곳·태그 자동 기록
+  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  window._savingCard = true;
   try {
     const r = await upsertCard(card, 'scan');
     const img = await _uploadCardImage(r.docId, window._ocrFull || window._ocrJpeg);
@@ -3792,6 +3816,7 @@ window.saveOcrCard = async function() {
     document.getElementById('scanStep2').style.display = 'none';
     document.getElementById('scanStep3').style.display = 'none';
   } catch(e) { showToast('❌ ' + e.message); }
+  finally { window._savingCard = false; busy.done(); }
 };
 
 // ===== 연락처 가져오기 =====
@@ -4086,7 +4111,7 @@ window.saveContactCard = async function() {
           <div class="ocr-label">다시 연락 알림 (선택)</div>
           <select class="ocr-input" id="ocrFollow"><option value="">알림 없음</option><option value="1">내일</option><option value="3">3일 뒤</option><option value="7">1주 뒤</option><option value="14">2주 뒤</option><option value="30">1달 뒤</option></select>
         </div>
-        <button class="ocr-save-btn" onclick="saveOcrCard()">💾 명함 저장</button>
+        <button class="ocr-save-btn" onclick="saveOcrCard(this)">💾 명함 저장</button>
       </div>
       <!-- 단계4: 여러 장 결과 -->
       <div id="scanStep4" style="display:none"></div>
