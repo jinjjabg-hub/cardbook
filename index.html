@@ -3632,10 +3632,10 @@ function renderOcrBatch() {
   const box = document.getElementById('scanStep4');
   const rows = _ocrBatch.map((p, i) => p._ok ? `
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,0.9)">
-      ${p._jpeg ? `<img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">` : ''}
+      ${p._jpeg ? `<div ${p._frameBlob ? `onclick="adjustBatchCrop(${i})" style="cursor:pointer;position:relative"` : ''}><img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">${p._frameBlob ? '<div style="position:absolute;right:6px;bottom:12px;background:rgba(22,48,94,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px">✂️ 영역 맞추기</div>' : ''}</div>` : ''}
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input class="ocr-input" data-i="${i}" data-k="name" value="${_cbEsc(p.name||'')}" placeholder="이름" style="flex:1">
-        <input class="ocr-input" data-i="${i}" data-k="chapter" list="chapterList" placeholder="챕터" autocomplete="off" value="${_cbEsc(guessChapter(p.bni))}" style="flex:1">
+        <input class="ocr-input" data-i="${i}" data-k="chapter" list="chapterList" placeholder="챕터" autocomplete="off" value="${_cbEsc(p.chapter != null ? p.chapter : guessChapter(p.bni))}" style="flex:1">
       </div>
       <input class="ocr-input" data-i="${i}" data-k="company" value="${_cbEsc(p.company||'')}" placeholder="회사" style="margin-bottom:6px">
       <input class="ocr-input" data-i="${i}" data-k="phone" value="${_cbEsc(p.phone||'')}" placeholder="전화번호" type="tel">
@@ -3724,12 +3724,39 @@ window.handleOcrVideo = async function(e) {
   for(const { card, frame } of found.values()) {
     let img = '';
     try { img = await CardVideo.cropCard(frames[frame].blob, card.box, (frameBoxes[frame] || []).filter(b => b !== card.box)); } catch(err) {}
-    list.push({ ...card, _ok: true, _jpeg: img, _full: img });
+    // 장면·위치도 남겨 둠: 확인 화면에서 사진을 누르면 영역을 직접 맞출 수 있게
+    list.push({ ...card, _ok: true, _jpeg: img, _full: img, _frameBlob: frames[frame].blob, _box: card.box, _others: (frameBoxes[frame] || []).filter(b => b !== card.box) });
   }
   back(); step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'none';
   _ocrBatch = list;
   renderOcrBatch();
   showToast(`🎬 ${list.length}명 찾았어요` + (charged ? ` · ${charged}장 사용` : '') + (stop ? ' · ' + stop : ''), 4000);
+};
+
+// 동영상에서 잘라낸 명함 사진이 틀렸을 때(옆 명함이 들어감·잘림): 그 장면을 열어 박스를 직접 맞춤 → 그 부분으로 다시 자름
+window.adjustBatchCrop = async function(i) {
+  const p = _ocrBatch[i];
+  if(!p || !p._frameBlob || !window.CardAdjust) return;
+  const file = new File([p._frameBlob], 'frame.jpg', { type: 'image/jpeg' });
+  let quad = null;
+  try {
+    const bmp = await createImageBitmap(p._frameBlob), W = bmp.width, H = bmp.height; bmp.close && bmp.close();
+    const [l, t, r, b] = CardVideo.cropRect(p._box, p._others);
+    quad = [{ x: l * W / 1000, y: t * H / 1000 }, { x: r * W / 1000, y: t * H / 1000 }, { x: r * W / 1000, y: b * H / 1000 }, { x: l * W / 1000, y: b * H / 1000 }];
+  } catch(e) {}
+  const res = await CardAdjust.open(file, { quad, noRetake: true });
+  if(!res || !res.quad) return;
+  try {
+    const out = await CardCrop.prepare(file, { quad: res.quad });
+    const img = out.full || out.jpeg;
+    if(img) { p._jpeg = img; p._full = img; }
+    p._box = null; p._others = [];   // 다음에 열 때도 방금 맞춘 영역으로
+    const toBox = q => { const xs = q.map(v => v.x), ys = q.map(v => v.y); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    const bmp = await createImageBitmap(p._frameBlob); const [x1, y1, x2, y2] = toBox(res.quad);
+    p._box = [x1 / bmp.width * 1000, y1 / bmp.height * 1000, x2 / bmp.width * 1000, y2 / bmp.height * 1000]; bmp.close && bmp.close();
+    renderOcrBatch();
+    showToast('✂️ 영역을 맞췄어요');
+  } catch(e) { showToast('❌ 다시 자르지 못했어요: ' + e.message); }
 };
 
 // 저장 버튼: 누르자마자 '저장 중…'으로 바뀌고 끝날 때까지 다시 못 누름
