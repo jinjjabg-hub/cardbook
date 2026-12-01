@@ -3167,13 +3167,23 @@ window.refreshDicaCards = async function() {
 };
 
 // ===== 링크 명함 저장 =====
-// ===== 저장 공통: 같은 사람(이름+전화)이면 새로 만들지 않고 합친다 =====
+// ===== 저장 공통: 같은 사람이면 새로 만들지 않고 합친다 =====
 // 규칙: DiCA 명함은 연락처 필드를 덮어쓰고(살아 있는 데이터), 그 외 출처는 빈 칸만 채운다. 어떤 경우든 기존 값을 지우지 않는다.
+// 같은 사람 = 이름이 같고, 전화(숫자)·이메일·명함 주소 중 하나가 같을 때. 전화가 둘 다 있으면 전화로만 판단(다르면 다른 사람).
+// 왜: 예전엔 한쪽에 전화가 없으면 이름만으로 합쳐, 동명이인의 명함을 덮어썼다(2026-11 감사 ST-01). save-to-cardbook.js _cbSamePerson과 같은 규칙.
+function _cbSameKeys(a, b) {
+  const ph = v => String(v||'').replace(/[^0-9]/g,'').replace(/^82/, '0');
+  const pa = ph(a.phone), pb = ph(b.phone);
+  if(pa.length >= 8 && pb.length >= 8) return pa === pb;
+  const em = v => String(v||'').trim().toLowerCase();
+  if(em(a.email) && em(a.email) === em(b.email)) return true;
+  const ua = cbUrlKey(a.url), ub = cbUrlKey(b.url);
+  return !!(ua && ua === ub);
+}
 function _findSamePerson(card) {
-  const norm = v => (v||'').replace(/[^0-9]/g,'');
   const name = (card.name||'').trim();
   if(!name) return null;
-  return allCards.find(c => (c.name||'').trim() === name && (!card.phone || !c.phone || norm(c.phone) === norm(card.phone))) || null;
+  return allCards.find(c => (c.name||'').trim() === name && _cbSameKeys(c, card)) || null;
 }
 async function upsertCard(card, prefix) {
   const ref = db.collection('users').doc(currentUser.uid).collection('cards');
@@ -3338,6 +3348,8 @@ async function grantDicaOwnerBonus(url) {
     const res = await fetch(CB_WORKER_URL + '/credits/dica-bonus', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken, url }) });
     const d = await res.json();
     if(d.granted) showToast('🎁 내 명함 등록 완료 — 이미지 명함 ' + (d.bonus || DICA_OWNER_BONUS) + '장이 지급됐어요!');
+    // 지급 안 된 이유를 알려 준다(없는 주소·다른 계정이 먼저 등록 등). 이미 받은 경우는 조용히
+    else if(d.reason && !/이미 지급/.test(d.reason)) showToast('ℹ️ 등록 보너스를 드리지 못했어요: ' + d.reason, 6000);
   } catch(e) { /* 조용히 무시 */ }
 }
 

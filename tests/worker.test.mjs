@@ -21,6 +21,11 @@ globalThis.fetch = async (url, opt = {}) => {
     }
     writes.push(...body.writes); return J({});
   }
+  // 가짜 비즈홈 페이지: 있는 개인 명함만 200(HTML)
+  if (/^https:\/\/(jinjjabg-hub\.github\.io|bizhome\.bizmy\.net)\//.test(url)) {
+    const PAGES = ['https://jinjjabg-hub.github.io/NAMECARD/이서원/', 'https://bizhome.bizmy.net/kim', 'https://jinjjabg-hub.github.io/bni-giants/'];
+    return PAGES.includes(decodeURIComponent(url)) ? new Response('<html></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/html' } });
+  }
   const m = url.match(/documents\/(autocards|users)\/([^/?]+)$/);
   if (m) { const d = db[m[1] + '/' + m[2]]; return d ? J({ fields: d }) : new Response('{}', { status: 404 }); }
   throw new Error('unexpected fetch ' + url);
@@ -51,6 +56,12 @@ db['users/u3'] = {}; db['autocards/abcdefghij1234567890'].ownerUid.stringValue =
 r = await call('/credits/dica-bonus', { idToken: 'u3', url: AC }); assert.equal(r.granted, false); console.log('pending →', r.reason);
 // 4) DiCA 링크는 기존대로 500장 (자동 명함 받은 사람도 DiCA 보너스 별도 1회)
 db['users/u1'] = { credits: { integerValue: '100' }, autocard50Granted: { booleanValue: true } };
+// 비즈홈은 실제로 있는 개인 명함 페이지만(2026-11 감사 SC-03)
+r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://bizhome.bizmy.net/nobody' }); assert.equal(r.granted, false, '없는 페이지'); console.log('no page →', r.reason);
+r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hub.github.io/bni-giants/' }); assert.equal(r.granted, false, '목록(저장소 첫) 페이지는 개인 명함 아님');
+r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://bizhome.bizmy.net/' }); assert.equal(r.granted, false, '첫 화면');
+r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hub.github.io/other-repo/x/' }); assert.equal(r.granted, false, '비즈홈 저장소가 아님');
+assert.equal(claims.size, 0, '확인 실패 시 주인 기록을 만들지 않음');
 r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hub.github.io/NAMECARD/이서원/' });
 assert.equal(r.granted, true); assert.equal(r.bonus, 500); assert.equal(r.credits, 600);
 console.log('ALL WORKER TESTS PASSED');

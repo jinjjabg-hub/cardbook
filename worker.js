@@ -328,6 +328,23 @@ async function ensureCredits(token, uid) {
   return st;
 }
 
+// 비즈홈 '내 명함' 등록 전 확인: 개인 명함 주소 모양인지 + 페이지가 실제로 열리는지(HTML, 200).
+// 왜: 예전엔 도메인만 맞으면 없는 주소로도 500장을 줬다(2026-11 감사 SC-03). 남의 실제 비즈홈을 먼저 등록하는 '선점'은 이 확인으로 막지 못한다
+// (운영자 결정: 페이지 존재만 확인). 선점 분쟁은 dicaClaims 문서를 관리자가 고쳐 해결한다.
+const BIZHOME_REPOS = ['bni-giants', 'bni-pioneer-cards', 'namecard'];   // index.html CB_BIZHOME_REPOS와 같게
+async function bizhomePageCheck(link) {
+  let u; try { u = new URL(link); } catch (e) { return { ok: false, reason: '명함 주소가 올바르지 않아요' }; }
+  const segs = u.pathname.split('/').filter(s => s && s.toLowerCase() !== 'index.html');
+  const shapeOk = u.protocol === 'https:' && (
+    (u.hostname === 'bizhome.bizmy.net' && segs.length >= 1)
+    || (u.hostname === 'jinjjabg-hub.github.io' && BIZHOME_REPOS.includes((segs[0] || '').toLowerCase()) && segs.length >= (segs[0].toLowerCase() === 'namecard' ? 1 : 2)));
+  if (!shapeOk) return { ok: false, reason: '개인 비즈홈 명함 주소만 등록할 수 있어요' };
+  try {
+    const res = await fetch(u.origin + u.pathname, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    if (!res.ok || !/text\/html/i.test(res.headers.get('Content-Type') || '')) return { ok: false, reason: '명함 페이지를 찾을 수 없어요. 주소를 확인해 주세요' };
+    return { ok: true };
+  } catch (e) { return { ok: false, reason: '명함 페이지를 확인하지 못했어요. 잠시 후 다시 시도해 주세요' }; }
+}
 // 명함 주소 → 주인 uid. 디지털 명함은 autocards/{id}.ownerUid(발행된 것만), 비즈홈은 본인 등록 기록(dicaClaims)
 async function cardOwner(token, cardUrl) {
   let u; try { u = new URL(cardUrl); } catch (e) { return null; }
@@ -1113,6 +1130,9 @@ export default {
         const fbToken = await firebaseAccessToken(env);
         const u = await getUserDoc(fbToken, uid);
         if (u.dica500Granted) return json({ granted: false, reason: '이미 지급됨' });
+        // 실제로 있는 개인 비즈홈 페이지인지 확인(2026-11 감사 SC-03) — 없는 주소·목록 페이지로 500장을 받지 못하게
+        const page = await bizhomePageCheck(dicaUrl);
+        if (!page.ok) return json({ granted: false, reason: page.reason });
         const claimId = encodeURIComponent(normUrl);
         const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
         try {
