@@ -963,19 +963,32 @@ JSON만 답해: {"name":"","title":"","company":"","phone":"","phone2":"","email
   return json(result);
 }
 
-async function bniCheck(env, phone) {
+// BNI 회원 확인(전화번호 → 이름·챕터). 다른 서비스(주주도사 Worker)가 서버끼리 부르는 주소.
+// 왜 키가 필요한가(2026-11 감사 SC-04): 키 없이 열면 번호를 바꿔 가며 불러 명부를 통째로 알아낼 수 있다.
+// - Worker 비밀값 BNI_CHECK_KEY가 있고 X-Api-Key 헤더가 같을 때만 응답. 키가 설정되지 않았으면 닫혀 있다(401).
+//   (참고: 예전 코드는 'POST만 받기' 검사가 먼저라 GET인 이 주소가 처음부터 405로 막혀 있었다 → 지금까지 쓰인 적 없음)
+// - 하루 합계 한도, 필요한 필드(전화·이름·챕터)만 끝 페이지까지 읽음(예전엔 첫 페이지만 읽었음)
+const BNI_CHECK_DAILY = 3000;
+async function bniCheck(env, request, phone) {
+  if (!env.BNI_CHECK_KEY || (request.headers.get('X-Api-Key') || '') !== env.BNI_CHECK_KEY) return json({ error: 'unauthorized' }, 401);
+  if (await overDailyLimit(env, [['bni:keyed', BNI_CHECK_DAILY]])) return json({ error: 'daily limit', limited: true }, 429);
   const norm = v => (v || '').replace(/[^0-9]/g, '');
   const p = norm(phone);
-  if (!p) return json({ isBni: false });
+  if (p.length < 9 || p.length > 13) return json({ isBni: false });
   const token = await firebaseAccessToken(env);
   const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
-  const res = await fetch(`https://firestore.googleapis.com/v1/${base}/bni_members`, { headers: { Authorization: 'Bearer ' + token } });
-  const data = await res.json();
-  for (const doc of data.documents || []) {
-    const f = doc.fields || {};
-    if (norm(f.phone?.stringValue) === p) {
-      return json({ isBni: true, name: f.name?.stringValue || '', chapter: f.chapter?.stringValue || '' });
+  let pageToken = '';
+  for (let page = 0; page < 20; page++) {
+    const q = 'pageSize=300&mask.fieldPaths=phone&mask.fieldPaths=name&mask.fieldPaths=chapter' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    const res = await fetch(`https://firestore.googleapis.com/v1/${base}/bni_members?${q}`, { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) throw new Error('명부 조회 실패');
+    const data = await res.json();
+    for (const doc of data.documents || []) {
+      const f = doc.fields || {};
+      if (norm(f.phone?.stringValue) === p) return json({ isBni: true, name: f.name?.stringValue || '', chapter: f.chapter?.stringValue || '' });
     }
+    if (!data.nextPageToken) break;
+    pageToken = data.nextPageToken;
   }
   return json({ isBni: false });
 }
@@ -991,6 +1004,11 @@ export default {
       if (!src.startsWith('https://firebasestorage.googleapis.com/')) return json({ error: 'not allowed' }, 403);
       const r = await fetch(src);
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...CORS } });
+    }
+
+    // 서버끼리 부르는 BNI 회원 확인(GET, 키 필요) — 'POST만' 검사보다 먼저 둬야 닿는다
+    if (request.method === 'GET' && url.pathname === '/bni-check') {
+      try { return await bniCheck(env, request, url.searchParams.get('phone') || ''); } catch (e) { return json({ error: 'server error' }, 500); }
     }
 
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -1267,10 +1285,6 @@ export default {
         const matched = (Array.isArray(result.matched) ? result.matched : []).map(Number).filter(Number.isInteger).slice(0, 20);
         return json({ matched, summary: String(result.summary || '').slice(0, 200) });
       }
-
-      // ── BNI 멤버 여부 확인 (읽기 전용, 다른 프로젝트인 주주도사 Worker가 호출) ──
-      // 전화번호 뒷자리까지 정확히 같은 멤버가 명부에 있으면 이름·챕터를 돌려준다. 개인정보 최소화를 위해 다른 필드는 안 줌.
-      if (request.method === 'GET' && url.pathname === '/bni-check') return await bniCheck(env, url.searchParams.get('phone') || '');
 
       return json({ error: 'not found' }, 404);
     } catch (e) {

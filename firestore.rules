@@ -74,7 +74,8 @@ service cloud.firestore {
       function acPriceOk(d) { return d.langs is list && d.langs.size() >= 1 && d.langs.size() <= 4 && d.price == 5900 + (d.langs.size() - 1) * 5000; }
       // 언어 추가 요청: 지금 언어를 모두 포함하고 최대 4개
       function acUpgradeOk(d) { return !('upgrade' in d) || (d.upgrade.langs is list && d.upgrade.langs.size() <= 4 && d.upgrade.langs.hasAll(resource.data.langs)); }
-      function acLocked() { return ['ownerUid', 'ownerEmail', 'status', 'langs', 'price', 'publishedAt', 'approvedBy', 'createdAt', 'paid']; }
+      // plan도 잠금: 무료판을 발행한 뒤 plan을 paid로 바꿔 유료 기능을 쓰는 것을 막는다(2026-11 감사 SC-07). 유료 전환은 결제 Worker만.
+      function acLocked() { return ['ownerUid', 'ownerEmail', 'status', 'langs', 'price', 'publishedAt', 'approvedBy', 'createdAt', 'paid', 'plan']; }
       // 완전 무료판(종이명함 수준): 언어 1개·가격 0·사진 없음일 때만 결제 없이 스스로 발행할 수 있다.
       // 다국어·사진이 필요하면 새 유료 명함을 만들어야 한다(무료판에서 결제로 전환하는 업그레이드는 아직 없음).
       function acFreeOk(d) { return d.plan == 'free' && d.price == 0 && d.langs is list && d.langs.size() == 1
@@ -98,12 +99,15 @@ service cloud.firestore {
         // 발행 후: 셀프 수정 OK, 가격이 걸린 항목은 잠금
         || (acOwner() && resource.data.status == 'published'
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(acLocked())
+            // 무료판은 발행 뒤에도 사진(유료 기능)을 넣을 수 없다(SC-07)
+            && (resource.data.get('plan', '') != 'free' || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['images']))
             && acUpgradeOk(request.resource.data));
       allow delete: if acAdmin() || (acOwner() && resource.data.status != 'published');
     }
 
     // 자동 명함 결제 기록 — Worker(서비스 계정)만 쓰고 읽음
-    match /autocardPayments/{orderId} { allow read: if request.auth != null && request.auth.token.email == 'jinjjabg@gmail.com'; allow write: if false; }
+    // 관리자 판정은 이메일 인증까지 확인(인증 안 된 같은 이메일 계정으로 결제 기록을 읽지 못하게 — 감사 SC-06)
+    match /autocardPayments/{orderId} { allow read: if request.auth != null && request.auth.token.email == 'jinjjabg@gmail.com' && request.auth.token.email_verified == true; allow write: if false; }
 
     // 홈 배너 클릭 수 — 로그인한 사람은 "본인 문서"에만, 한 번에 1씩만 올릴 수 있다. 읽기는 관리자만(통계 화면).
     match /bannerClicks/{bannerId}/byUser/{uid} {
