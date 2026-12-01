@@ -3,7 +3,7 @@
 //     자동 찾기가 실패하면 사진 전체(책상·배경 포함)가 저장되던 문제 → 자동으로 찾은 영역을 보여 주고, 틀리면 사람이 바로잡는다
 // 박스는 직사각형: 모서리를 끌면 크기만 바뀜(맞은편 모서리 고정), 안쪽을 끌면 이동 — 네 점을 따로 맞추는 것보다 쉽고 빠름
 //   단, 자동으로 찾은 명함(기울어진 모양 그대로 반듯하게 펴짐)은 손대지 않으면 그대로 쓰고, 손대는 순간 직사각형으로 바뀜
-// 사용: const r = await CardAdjust.open(file);
+// 사용: const r = await CardAdjust.open(file, opts);   opts.quad: 처음 박스(원본 좌표, 자동 찾기 대신) · opts.noRetake: '다시 찍기' 숨김(동영상 장면 등)
 //       r = { quad: [왼위, 오위, 오아래, 왼아래](원본 좌표) } | { retake: true } | null(취소)
 (function (root) {
   const RATIO = 1.75;   // 기본 박스 가로:세로(명함 90×50mm에 가깝게)
@@ -36,10 +36,12 @@
     });
   }
 
-  async function open(file) {
+  async function open(file, opts = {}) {
     const img = await loadImage(file);
     const W = img.naturalWidth, H = img.naturalHeight;
-    let auto = null; try { auto = root.CardCrop && CardCrop.findQuad ? CardCrop.findQuad(img) : null; } catch (e) {}
+    let auto = null;
+    if (Array.isArray(opts.quad) && opts.quad.length === 4) auto = opts.quad.map(p => ({ x: Math.min(W, Math.max(0, p.x)), y: Math.min(H, Math.max(0, p.y)) }));
+    else { try { auto = root.CardCrop && CardCrop.findQuad ? CardCrop.findQuad(img) : null; } catch (e) {} }
     let quad = auto || defaultQuad(W, H, false);
 
     return new Promise(resolve => {
@@ -62,9 +64,10 @@
         <button class="ca-close" aria-label="닫기" style="position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px">✕</button>`;
       document.body.appendChild(wrap);
       const $ = s => wrap.querySelector(s);
+      if (opts.noRetake) $('.ca-retake').style.display = 'none';
       const stage = $('.ca-stage'), cv = $('canvas'), ctx = cv.getContext('2d');
       const modeBtns = [...wrap.querySelectorAll('.ca-mode')];
-      $('.ca-sub').textContent = auto ? '명함을 자동으로 찾았어요 · 모서리(●)로 크기 조정' : '모서리(●)로 크기, 안쪽을 끌어 위치 조정';
+      $('.ca-sub').textContent = opts.quad ? '옆 명함이 들어가지 않게 모서리(●)로 맞춰 주세요' : auto ? '명함을 자동으로 찾았어요 · 모서리(●)로 크기 조정' : '모서리(●)로 크기, 안쪽을 끌어 위치 조정';
 
       // 화면 좌표 ↔ 원본 좌표
       let k = 1, ox = 0, oy = 0, dpr = 1, cw = 0, ch = 0;
