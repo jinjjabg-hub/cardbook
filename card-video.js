@@ -142,24 +142,45 @@
     } finally { URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); }
   }
 
-  // 장면에서 명함 부분만 잘라 저장용 JPEG(base64). 위치가 대략적이라 둘레를 조금 넉넉히, 가능하면 card-crop.js로 반듯하게 폄
-  async function cropCard(blob, box) {
+  // 장면에서 명함 부분만 잘라 저장용 JPEG(base64)
+  // others: 같은 장면의 다른 명함 위치들. 왜: AI가 주는 위치는 대략적이라 둘레를 넉넉히 잡으면 옆 명함이 같이 찍혀 저장됐음
+  //   → 둘레 여유는 조금만, 옆 명함 쪽으로는 두 명함 사이 가운데까지만(겹쳐 있으면 내 위치 끝까지만)
+  function cropRect(box, others) {
+    let [x1, y1, x2, y2] = box || [0, 0, 1000, 1000];
+    if (x2 <= x1 || y2 <= y1) [x1, y1, x2, y2] = [0, 0, 1000, 1000];
+    const mx = (x2 - x1) * 0.04, my = (y2 - y1) * 0.04;
+    let L = Math.max(0, x1 - mx), T = Math.max(0, y1 - my), R = Math.min(1000, x2 + mx), B = Math.min(1000, y2 + my);
+    const ov = (a1, a2, b1, b2) => Math.min(a2, b2) - Math.max(a1, b1) > 0;
+    for (const o of others || []) {
+      if (!Array.isArray(o) || o.length !== 4) continue;
+      const [ox1, oy1, ox2, oy2] = o;
+      if (ov(y1, y2, oy1, oy2)) {   // 옆(왼쪽·오른쪽)에 있는 명함
+        if (ox1 >= (x1 + x2) / 2) R = Math.min(R, Math.max(x2 - (x2 - x1) * 0.02, Math.min(x2 + mx, (x2 + ox1) / 2)));
+        else if (ox2 <= (x1 + x2) / 2) L = Math.max(L, Math.min(x1 + (x2 - x1) * 0.02, Math.max(x1 - mx, (x1 + ox2) / 2)));
+      }
+      if (ov(x1, x2, ox1, ox2)) {   // 위·아래에 있는 명함
+        if (oy1 >= (y1 + y2) / 2) B = Math.min(B, Math.max(y2 - (y2 - y1) * 0.02, Math.min(y2 + my, (y2 + oy1) / 2)));
+        else if (oy2 <= (y1 + y2) / 2) T = Math.max(T, Math.min(y1 + (y2 - y1) * 0.02, Math.max(y1 - my, (y1 + oy2) / 2)));
+      }
+    }
+    return [L, T, R, B];
+  }
+  async function cropCard(blob, box, others) {
     const img = await createImageBitmap(blob);
     try {
       const W = img.width, H = img.height;
-      let [x1, y1, x2, y2] = box || [0, 0, 1000, 1000];
-      if (x2 <= x1 || y2 <= y1) [x1, y1, x2, y2] = [0, 0, 1000, 1000];
-      const mx = (x2 - x1) * 0.08, my = (y2 - y1) * 0.08;
-      const L = Math.max(0, (x1 - mx) / 1000 * W), T = Math.max(0, (y1 - my) / 1000 * H);
-      const R = Math.min(W, (x2 + mx) / 1000 * W), B = Math.min(H, (y2 + my) / 1000 * H);
+      const [l, t, r, b] = cropRect(box, others);
+      const L = l / 1000 * W, T = t / 1000 * H, R = r / 1000 * W, B = b / 1000 * H;
       const c = canvas(Math.max(1, Math.round(R - L)), Math.max(1, Math.round(B - T)));
       c.getContext('2d').drawImage(img, L, T, R - L, B - T, 0, 0, c.width, c.height);
       const plain = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+      // 반듯하게 펴기: 결과가 명함 한 장 모양(가로:세로 1.35~2.2)이고 자른 영역 대부분을 차지할 때만 씀 — 아니면 그냥 자른 것
       if (root.CardCrop) {
         try {
           const f = new File([await toBlob(c, 0.95)], 'card.jpg', { type: 'image/jpeg' });
           const p = await root.CardCrop.prepare(f, { force: true });
-          if (p.cropped && !p.rotated && p.full) return p.full;   // 세로로 돌린 경우는 위아래가 확실하지 않아 그대로 씀
+          const ratio = p.width / p.height, cr = c.width / c.height;
+          if (p.cropped && !p.rotated && p.full && ratio > 1.35 && ratio < 2.2 && Math.abs(ratio - cr) / cr < 0.35) return p.full;
         } catch (e) {}
       }
       return plain;
@@ -176,7 +197,7 @@
     return n ? 'n:' + n + '|' + String(c.company || '').replace(/\s+/g, '').toLowerCase() : '';
   }
 
-  const api = { pickFrames, cropCard, cardKey, measure };
+  const api = { pickFrames, cropCard, cropRect, cardKey, measure };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CardVideo = api;
 })(typeof window !== 'undefined' ? window : globalThis);
