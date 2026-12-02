@@ -16,8 +16,8 @@
 화면의 아이콘(저장·전화·연락처 등)은 이모지 대신 이 글꼴을 쓴다. `<span class="ms">save</span>`처럼 이름을 넣으면 그림이 나온다.
 
 - 라이선스: Apache License 2.0 (Google, https://github.com/google/material-design-icons) — 상업적 사용·재배포 가능
-- 파일: `material-symbols-cardbook.woff2` (약 6KB) — 쓰는 아이콘만 담은 부분 파일
-- 담긴 아이콘(41개): alarm,auto_awesome,bar_chart,burst_mode,call,campaign,chat,check,check_circle,contact_phone,contacts,crop,delete,download,edit,error,folder_open,group,handshake,image,install_mobile,ios_share,link,list_alt,location_on,movie,photo_camera,push_pin,radio_button_checked,redeem,refresh,save,search,sell,settings,smart_toy,smartphone,star,videocam,warning,waving_hand
+- 파일: `material-symbols-cardbook.woff2` (약 18KB) — 쓰는 아이콘만 담은 부분 파일. 굵기(300~600)·채움(0~1)을 바꿀 수 있는 형태라 설정의 '아이콘 스타일'이 동작한다
+- 담긴 아이콘(42개): alarm,auto_awesome,bar_chart,burst_mode,call,campaign,chat,check,check_circle,contact_phone,contacts,crop,delete,download,edit,error,folder_open,group,handshake,image,install_mobile,ios_share,link,list_alt,location_on,movie,palette,photo_camera,push_pin,radio_button_checked,redeem,refresh,save,search,sell,settings,smart_toy,smartphone,star,videocam,warning,waving_hand
 - **새 아이콘을 쓰려면** 위 목록에 이름을 더해(알파벳 순) 아래 주소의 CSS에 나오는 woff2를 받아 이 파일을 바꾼다. 목록에 없는 이름은 글자로 보인다.
-  `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=<목록>&display=block`
+  `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300..600,0..1,0&icon_names=<목록>&display=block`
   아이콘 이름 찾기: https://fonts.google.com/icons
