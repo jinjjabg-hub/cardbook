@@ -540,9 +540,24 @@ function _cbNormUrl(url) {
   let u = String(url).trim();
   try { u = decodeURIComponent(u); } catch(e) {}
   u = u.toLowerCase();
+  const id = (u.match(/[?&]id=([a-z0-9_-]{6,40})/) || [])[1] || '';
   u = u.replace(/^https?:\/\//, '').replace(/#.*$/, '').replace(/\?.*$/, '');
   u = u.replace(/index\.html$/, '').replace(/\/+$/, '');
+  // 자동 명함은 주소가 모두 같고 ?id=만 달라서 id를 남긴다(없으면 서로 다른 사람의 자동 명함이 같은 명함으로 취급됨)
+  if(id && ('/' + u + '/').includes('/autocard/')) u += '?id=' + id;
   return u;
+}
+// 같은 사람인지(2026-11 감사 ST-01): 이름이 같고, 전화(숫자)·이메일·명함 주소 중 하나가 같을 때만.
+// 전화가 둘 다 있으면 전화로만 판단(다르면 다른 사람). 이름만 같으면 다른 사람이다.
+function _cbSamePerson(a, b) {
+  if(!a || !b || (a.name || '').trim() !== (b.name || '').trim() || !(a.name || '').trim()) return false;
+  const ph = v => String(v || '').replace(/[^0-9]/g, '').replace(/^82/, '0');
+  const pa = ph(a.phone), pb = ph(b.phone);
+  if(pa.length >= 8 && pb.length >= 8) return pa === pb;
+  const em = v => String(v || '').trim().toLowerCase();
+  if(em(a.email) && em(a.email) === em(b.email)) return true;
+  const ua = _cbNormUrl(a.url), ub = _cbNormUrl(b.url);
+  return !!(ua && ua === ub);
 }
 
 async function _saveCard(uid, cardData) {
@@ -553,17 +568,20 @@ async function _saveCard(uid, cardData) {
       url: cardData.url || window.location.href,
       savedAt: new Date().toISOString()
     };
-    let docId = cardData.id || cardData.name.replace(/\s/g, '_');
-    // 중복 방지: 같은 이름의 기존 카드 중 URL이 같은(또는 URL 없는) 카드가 있으면 그 문서에 덮어쓰기
+    // 같은 사람(이름 + 전화·이메일·명함 주소 중 하나 일치)의 카드가 있으면 그 문서를 갱신하고, 아니면 새 문서로 저장한다.
+    // 왜: 예전엔 문서 ID가 이름(또는 페이지 경로 — 자동 명함은 모두 같음)이라, 이름만 같은 다른 사람의 명함을 덮어썼다(감사 ST-01).
+    let docId = null;
     try {
       const snap = await _cbTimeout(_cbDb.collection('users').doc(uid).collection('cards')
         .where('name', '==', data.name).get(), 6000);
-      const nu = _cbNormUrl(data.url);
       snap.docs.forEach(d => {
         const ex = d.data();
-        if(!ex.url || _cbNormUrl(ex.url) === nu) docId = d.id;
+        if(docId || !_cbSamePerson(ex, data)) return;
+        docId = d.id;
+        (ex.editedFields || []).forEach(k => { delete data[k]; });   // 사용자가 직접 고친 칸은 그대로 둔다
       });
     } catch(e) {}
+    if(!docId) docId = 'link-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
     await _cbTimeout(_cbDb.collection('users').doc(uid).collection('cards').doc(docId).set(data, { merge: true }), 15000);
     _cbToast('');
     _showSaveSuccess(cardData);
