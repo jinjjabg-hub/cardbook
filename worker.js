@@ -526,6 +526,19 @@ async function manduLookup(emails) {
   return out;
 }
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// 명함 주인의 '로그인 계정' 이메일(인증된 것만, 소문자). 없으면 ''.
+// 왜 users 문서의 email을 안 쓰나(2026-11 감사 T3): 사용자가 자기 users 문서의 email을 남의 이메일로 바꿀 수 있었다.
+// 그러면 내 명함의 '만두로 연락하기'가 남의 만두 계정으로 연결될 수 있어서, 사용자가 못 고치는 로그인 기록(Firebase Auth)만 믿는다.
+async function authEmailOf(env, uid) {
+  try {
+    const token = await saAccessToken(env, 'https://www.googleapis.com/auth/cloud-platform');
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT}/accounts:lookup`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: [uid] }) });
+    const u = (await res.json().catch(() => ({}))).users?.[0];
+    const e = String((u && u.emailVerified && u.email) || '').toLowerCase();
+    return EMAIL_RE.test(e) ? e : '';
+  } catch (e) { return ''; }
+}
 async function creditUser(env, uid, orderId, n, meta) {
   const token = await firebaseAccessToken(env);
   const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
@@ -1090,7 +1103,7 @@ export default {
             if (typeof it.url === 'string' && it.url) {
               try {
                 const owner = await cardOwner(fbToken, it.url);
-                if (owner) { const e = String((await getUserDoc(fbToken, owner)).email || '').toLowerCase(); if (EMAIL_RE.test(e)) emails.push(e); }
+                if (owner) { const e = await authEmailOf(env, owner); if (e) emails.push(e); }
               } catch (e) {}
             }
             const ce = String(it.email || '').trim().toLowerCase();
