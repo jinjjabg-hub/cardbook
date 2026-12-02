@@ -25,7 +25,8 @@ const DICA_DOMAINS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net'];
 // (지금은 카드북 레포 안 /cardbook/autocard/, 나중에 autocard 레포로 옮겨도 되게 /autocard/도 인정)
 const AUTOCARD_PATHS = ['/cardbook/autocard/', '/autocard/'];
 // 자동 명함 AI — 문구 초안·번역은 가벼운 작업이라 Haiku 먼저(비용↓), 모델명 오류 시 기존 목록으로 폴백
-const AUTOCARD_MODELS = ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6'];
+// 오토명함 문구·번역·화면 번역·문장 검색: Haiku 5.5(입력 $0.10·출력 $0.50 / 100만 토큰 — Haiku 4.5의 1/10). 모델명 오류 때만 Haiku 4.5로
+const AUTOCARD_MODELS = ['claude-haiku-5-5', 'claude-haiku-4-5-20251001'];
 const AUTOCARD_LANGS = { ko: '한국어', en: 'English', ja: '日本語', zh: '简体中文', vi: 'Tiếng Việt', mn: 'Монгол (кирилл)', th: 'ภาษาไทย', es: 'Español', fr: 'Français' };
 // 명함 언어: 위 목록(화면까지 번역해 둔 언어) + 그 밖의 실제 언어 코드(ISO 639, 예: id 인도네시아어). 없는 코드는 '' → 거부
 const AUTOCARD_EXTRA_LANGS = { id: 'Indonesian', ms: 'Malay', hi: 'Hindi', pt: 'Portuguese', de: 'German', it: 'Italian', ru: 'Russian', ar: 'Arabic', tr: 'Turkish', nl: 'Dutch', pl: 'Polish', uk: 'Ukrainian', fa: 'Persian', bn: 'Bengali', ur: 'Urdu', ta: 'Tamil', te: 'Telugu', km: 'Khmer', lo: 'Lao', my: 'Burmese', ne: 'Nepali', si: 'Sinhala', tl: 'Tagalog (Filipino)', fil: 'Filipino', sw: 'Swahili', he: 'Hebrew', el: 'Greek', cs: 'Czech', sv: 'Swedish', da: 'Danish', nb: 'Norwegian', no: 'Norwegian', fi: 'Finnish', hu: 'Hungarian', ro: 'Romanian', kk: 'Kazakh', uz: 'Uzbek', ky: 'Kyrgyz' };
@@ -52,8 +53,6 @@ async function verifyIdToken(idToken) {
 
 // 첫 번째가 안 되면(모델명 없음 404) 다음 모델로 자동 재시도
 const MODELS = ['claude-sonnet-4-6', 'claude-sonnet-5', 'claude-haiku-4-5-20251001'];
-// 비용 실험: OCR만 Haiku로 돌려보려면 아래를 ['claude-haiku-4-5-20251001', ...MODELS] 로 바꾸고 Deploy
-const OCR_MODELS = MODELS;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -95,11 +94,27 @@ async function callClaude(env, content, maxTokens, models = MODELS, extra = null
 
 // ── 명함 스캔(/ocr-image) 모델: Sonnet 5.5 먼저 ──
 // 왜: Sonnet 4.6보다 최신이고 장당 더 쌈($2/$10 vs $3/$15). 옮겨 적기라 effort는 low로 생각을 줄여 비용·시간을 아낌
-// 자동 명함 가져오기(OCR_MODELS)는 따로 시험된 흐름이라 그대로 둠
+// 명함 스캔·동영상 스캔·오토명함 이미지 가져오기는 아래 scanCascade(Haiku 5.5 먼저 → 필요할 때만 Sonnet 5.5)로 부른다
 const SCAN_MODELS = ['claude-sonnet-5-5', 'claude-sonnet-4-6'];
 const scanExtra = model => model === 'claude-sonnet-5-5'
   ? { headers: { 'anthropic-beta': 'server-side-fallback-2026-07-01' }, body: { output_config: { effort: 'low' }, fallbacks: 'default' } }
   : null;
+// ── 명함 읽기 비용 줄이기(2026-12): Haiku 5.5로 먼저 읽고, 중요한 칸이 비었거나 '자신 없음'이면 그때만 Sonnet 5.5로 다시 읽는다 ──
+// 왜: Haiku 5.5는 Sonnet 5.5의 1/20 가격(입력 $0.10 vs $2, 출력 $0.50 vs $10 / 100만 토큰) → 장당 약 14원 → 약 1원.
+//     한글·영어가 섞인 글자는 틀릴 수 있어, 이름·연락처가 약하면 비싼 모델로 한 번 더 읽어 정확도를 지킨다.
+// Haiku 실패(거절·JSON 아님 등)도 Sonnet으로 넘어간다. Haiku 5.5는 서버 쪽 fallbacks가 없어서 여기서 직접 넘긴다.
+const scanWeak = r => {
+  const t = k => String((r && r[k]) || '').trim();
+  const u = Array.isArray(r && r.uncertain) ? r.uncertain : [];
+  return !t('name') || (!t('phone') && !t('email')) || ['name', 'phone', 'email', 'company'].some(k => u.includes(k));
+};
+async function scanCascade(env, content, maxTokens, needsRetry = scanWeak) {
+  let first = null;
+  try { first = await callClaude(env, content, maxTokens, ['claude-haiku-5-5'], () => ({ body: { output_config: { effort: 'low' } } })); }
+  catch (e) { first = null; }
+  if (first && !needsRetry(first)) return first;
+  return await callClaude(env, content, maxTokens, SCAN_MODELS, scanExtra);
+}
 // 실제 사용 후기: 숫자는 잘 맞는데 한글·영어가 섞인 글자에서 틀림 → 옮겨 적기 규칙을 분명히 하고, 자신 없는 칸을 알려 달라고 함
 const SCAN_RULES = `규칙:
 - 명함에 실제로 보이는 글자만 그대로 옮겨 적어. 추측·보충·지어내기 금지.
@@ -154,7 +169,7 @@ async function ocrFrame(env, body) {
   const st = await ensureCredits(fbToken, uid);
   if (st.total <= 0) return json({ error: '스캔 장수를 다 썼어요. 충전하면 바로 이어서 스캔할 수 있어요', needCharge: true }, 402);
   if (await overDailyLimit(env, [[`frame:${uid}`, FRAME_DAILY]])) return json({ error: '오늘 동영상 스캔을 모두 썼어요. 내일 다시 해 주세요', limited: true }, 429);
-  const result = await callClaude(env, [
+  const result = await scanCascade(env, [
     { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
     { type: 'text', text: `탁자 위에 명함 여러 장을 늘어놓고 찍은 동영상의 한 장면이야. 이 장면에서 글자를 읽을 수 있는 명함을 하나씩 읽어 아래 JSON으로만 답해. 마크다운 없이 JSON만.
 - 화면 가장자리에 잘리거나 흐려서 이름·전화번호를 못 읽는 명함은 빼(다른 장면에서 다시 나옴).
@@ -162,7 +177,7 @@ async function ocrFrame(env, body) {
 - 명함이 없으면 {"cards":[]}.
 ${SCAN_RULES}
 ${FRAME_SCHEMA}` },
-  ], 8000, SCAN_MODELS, scanExtra);
+  ], 8000, r => !Array.isArray(r.cards) || r.cards.some(c => scanWeak(c)));
   const seen = new Set(sess.keys);
   const out = []; let fresh = 0, locked = 0;
   for (const c of Array.isArray(result.cards) ? result.cards : []) {
@@ -971,10 +986,10 @@ async function autocardImport(env, request, body) {
   font = modern(깔끔한 고딕) | classic(명조) | elegant(부드러운 바탕) | soft(둥근·친근) | bold(굵고 강렬한 제목).
 - photoBox: 이미지 속 인물 사진(얼굴과 상반신) 영역을 이미지 전체 대비 퍼센트로 {x,y,w,h} (왼쪽 위 기준, 0~100). 인물이 없으면 모두 0.
 JSON만 답해: {"name":"","title":"","company":"","phone":"","phone2":"","email":"","website":"","address":"","slogan":"","specialties":[],"referral":[],"career":[],"chapter":"","sns":[],"style":{"main":"","sub":"","point":"","tpl":"","font":""},"photoBox":{"x":0,"y":0,"w":0,"h":0}}`;
-  const raw = await callClaude(env, [
+  const raw = await scanCascade(env, [
     { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: image } },
     { type: 'text', text: prompt },
-  ], 2000, OCR_MODELS);
+  ], 2000, r => !String(r.name || '').trim() || (!String(r.phone || '').trim() && !String(r.email || '').trim()));
   const result = cleanImport(raw);
   if (cacheKey && env.OCR_CACHE) await env.OCR_CACHE.put(cacheKey, JSON.stringify(result), { expirationTtl: 60 * 60 * 24 * 30 });
   return json(result);
@@ -1045,10 +1060,10 @@ export default {
         }
         const st = await ensureCredits(fbToken, uid);
         if (st.total <= 0) return json({ error: '스캔 장수를 다 썼어요. 충전하면 바로 이어서 스캔할 수 있어요 (비즈홈·디지털 명함·링크 저장은 무제한)', needCharge: true }, 402);
-        const result = await callClaude(env, [
+        const result = await scanCascade(env, [
           { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: image } },
           { type: 'text', text: `이 명함(또는 명함 전단) 이미지를 읽고 아래 JSON 스키마로만 답해. 마크다운 없이 JSON만. 없는 항목은 빈 문자열.\n${SCAN_RULES}\n${OCR_SCHEMA}` },
-        ], 2000, SCAN_MODELS, scanExtra);
+        ], 2000);
         // 자신 없는 칸: 알려진 칸 이름만 남김(앱이 그 칸을 노란색으로 표시)
         result.uncertain = Array.isArray(result.uncertain) ? [...new Set(result.uncertain.filter(k => SCAN_FIELDS.includes(k)))] : [];
         if (cacheKey && env.OCR_CACHE) await env.OCR_CACHE.put(cacheKey, JSON.stringify(result), { expirationTtl: 60 * 60 * 24 * 365 });

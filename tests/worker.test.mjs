@@ -35,7 +35,7 @@ const call = async (path, body) => (await worker.fetch(new Request('https://w' +
 
 // 1) draft
 let r = await call('/autocard/draft', { lang: 'ko', answers: { work: '상가 중개' } });
-assert.equal(r.slogan, '첫 상가를 함께 찾습니다'); assert.equal(r.work, '상가 매매·임대 중개'); assert.equal(r.help, '처음 가게 여는 사장님'); assert.equal(models[0], 'claude-haiku-4-5-20251001');
+assert.equal(r.slogan, '첫 상가를 함께 찾습니다'); assert.equal(r.work, '상가 매매·임대 중개'); assert.equal(r.help, '처음 가게 여는 사장님'); assert.equal(models[0], 'claude-haiku-5-5');
 r = await call('/autocard/draft', { lang: 'ko', answers: {} }); assert.ok(r.error);
 // 2) translate: from 제외, 요청 언어만
 r = await call('/autocard/translate', { from: 'ko', to: ['en', 'ja', 'ko', 'xx'], texts: { title: '중개사', slogan: 's' } });
