@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <title>카드북 · 명함·카드 보관함</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<!-- 글꼴: 페이퍼로지(SIL OFL 1.1, fonts/OFL.txt) 하나로 통일. 페이퍼로지에 없는 드문 글자만 Noto Sans KR로 보충 -->
+<link rel="preload" href="fonts/Paperlogy-4Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Paperlogy-8ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore-compat.js"></script>
@@ -18,169 +21,182 @@
 <script src="card-adjust.js"></script>
 <script src="card-video.js"></script>
 <!-- 추가 기능(소개하기·다시 연락·태그·모임·문장 검색·행사 모드·통계). 본문 스크립트보다 먼저 불러와야 로그인 직후 화면을 그릴 때 함수가 준비돼 있다 -->
-<script src="features.js?v=2"></script>
+<script src="features.js?v=3"></script>
 <style>
+/* ===== 디자인 규칙 (2026-12) =====
+   글꼴 1개(페이퍼로지) · 글자 크기 5단계(12/13/15/17/22px, 큰 장식 숫자 제외) · 모서리 16(카드)/10(버튼)
+   색: 주색 #035BFE · 짙은 남색 #102C77(제목) · 중간 #336FDF · 연한 #6B8BD4(장식 전용, 글자 금지) · 보조 글자 #475569 이상(대비 4.5:1)
+   왜: 크기 11단계·글꼴 4개·이모지 아이콘이 섞여 화면이 정돈돼 보이지 않았다(2026-12 측정) */
+@font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-4Regular.woff2') format('woff2');font-weight:100 449;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-5Medium.woff2') format('woff2');font-weight:450 599;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-7Bold.woff2') format('woff2');font-weight:600 749;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-8ExtraBold.woff2') format('woff2');font-weight:750 900;font-display:swap;}
+button, input, select, textarea{font-family:inherit;}
+/* 아이콘: 이모지 대신 Material Symbols(선 아이콘, Apache 2.0) — 만두 앱과 같은 계열. 쓰는 40개만 담은 6KB 파일(fonts/README.md에 목록·다시 만드는 법)
+   왜: 이모지는 폰마다 모양이 다르고 크기·색을 맞출 수 없어 화면이 어수선해 보였다 */
+@font-face{font-family:'Material Symbols Outlined';font-style:normal;font-weight:400;font-display:block;src:url('fonts/material-symbols-cardbook.woff2') format('woff2');}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:1.25em;line-height:1;display:inline-block;vertical-align:-0.22em;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none;}
 :root{
-  --dark:#f6f8fc;--dark2:#eaf0f9;--dark3:#dde7f5;
-  --gold:#2563eb;--gold-dim:rgba(37,99,235,0.13);
-  --cream:#16305e;
+  --dark:#F5F8FF;--dark2:#eaf0f9;--dark3:#dde7f5;
+  --gold:#035BFE;--gold-dim:rgba(3,91,254,0.13);
+  --cream:#102C77;
   --red:#C8102E;--red-dim:rgba(200,16,46,0.10);
-  --muted:rgba(51,65,85,0.6);
-  --border:rgba(37,99,235,0.15);
+  --muted:#5b6b82;
+  --border:rgba(3,91,254,0.15);
 }
 
-.add-home-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16305e;color:#f6f8fc;padding:11px 16px;margin:10px 16px 0;border-radius:12px;font-size:12px;line-height:1.4;}
+.add-home-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#102C77;color:#f6f8fc;padding:11px 16px;margin:10px 16px 0;border-radius:12px;font-size:12px;line-height:1.4;}
 .add-home-banner b{font-size:13px;display:block;margin-bottom:2px;}
-.add-home-btn{flex-shrink:0;background:var(--gold);color:#16305e;border:none;border-radius:8px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;}
-.add-home-dismiss{flex-shrink:0;background:none;border:none;color:rgba(255,255,255,0.5);font-size:18px;cursor:pointer;padding:0 2px;line-height:1;}
+.add-home-btn{flex-shrink:0;background:var(--gold);color:#102C77;border:none;border-radius:8px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;white-space:nowrap;}
+.add-home-dismiss{flex-shrink:0;background:none;border:none;color:rgba(255,255,255,0.5);font-size:17px;cursor:pointer;padding:0 2px;line-height:1;}
 
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:var(--dark);color:var(--cream);font-family:'Noto Sans KR',sans-serif;max-width:430px;margin:0 auto;min-height:100vh;}
+body{background:var(--dark);color:var(--cream);font-family:'Paperlogy','Noto Sans KR',sans-serif;max-width:430px;margin:0 auto;min-height:100vh;}
 
 /* TOP BAR */
 .top-bar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:12px 16px;}
 .top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.top-title{font-family:'Nanum Gothic',sans-serif;font-size:17px;font-weight:800;color:#16305e;display:flex;align-items:center;gap:8px;}
+.top-title{font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:17px;font-weight:800;color:#102C77;display:flex;align-items:center;gap:8px;}
 .top-title span{color:var(--gold);}
 .user-row{display:flex;align-items:center;gap:8px;}
-.user-name{font-size:11px;color:var(--muted);}
-.logout-btn{font-size:11px;color:var(--muted);background:none;border:1px solid rgba(37,99,235,0.2);border-radius:6px;padding:3px 9px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s;}
-.logout-btn:hover{color:#16305e;border-color:rgba(37,99,235,0.5);}
+.user-name{font-size:12px;color:var(--muted);}
+.logout-btn{font-size:12px;color:var(--muted);background:none;border:1px solid rgba(3,91,254,0.2);border-radius:6px;padding:3px 9px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;transition:all .2s;}
+.logout-btn:hover{color:#102C77;border-color:rgba(3,91,254,0.5);}
 
 /* SEARCH */
 .search-wrap{position:relative;}
-.search-input{width:100%;background:rgba(255,255,255,0.7);border:1px solid var(--border);border-radius:12px;padding:10px 40px 10px 14px;font-size:13px;color:var(--cream);font-family:'Noto Sans KR',sans-serif;outline:none;transition:all .3s;}
+.search-input{width:100%;background:rgba(255,255,255,0.7);border:1px solid var(--border);border-radius:12px;padding:10px 40px 10px 14px;font-size:13px;color:var(--cream);font-family:'Paperlogy','Noto Sans KR',sans-serif;outline:none;transition:all .3s;}
 .search-input::placeholder{color:var(--muted);}
 .search-input:focus{border-color:var(--gold);background:rgba(255,255,255,0.9);}
-.search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;}
+.search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none;}
 mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1px}
-.ai-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2);border-radius:8px;padding:3px 8px;font-size:10px;color:var(--gold);margin-top:6px;letter-spacing:.05em;}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(3,91,254,0.08);border:1px solid rgba(3,91,254,0.2);border-radius:8px;padding:3px 8px;font-size:12px;color:var(--gold);margin-top:6px;letter-spacing:.05em;}
 
 /* CHAPTER TABS */
 .sort-row{padding:10px 16px 0;}
-.sort-pick{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.7);color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;text-align:left;}
-.sort-pick small{font-size:11px;font-weight:500;color:var(--muted);}
+.sort-pick{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.7);color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;text-align:left;}
+.sort-pick small{font-size:12px;font-weight:500;color:var(--muted);}
 .sort-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:700;display:flex;align-items:flex-end;justify-content:center;}
-.sort-sheet{background:#fff;border-radius:20px 20px 0 0;padding:18px 16px 22px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;font-family:'Noto Sans KR',sans-serif;color:#16305e;}
-.sort-sheet h3{margin:0 0 4px;font-size:16px;font-weight:800;}
-.sort-sheet .sec{font-size:11px;font-weight:700;color:#64748b;margin:14px 0 6px;letter-spacing:.04em;}
-.sort-opt{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin-bottom:6px;border-radius:12px;border:1px solid #dbe4f3;background:#fff;color:#16305e;font-size:14px;font-weight:700;cursor:pointer;text-align:left;font-family:inherit;}
-.sort-opt small{display:block;font-size:11px;font-weight:500;color:#64748b;margin-top:1px;}
+.sort-sheet{background:#fff;border-radius:20px 20px 0 0;padding:18px 16px 22px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77;}
+.sort-sheet h3{margin:0 0 4px;font-size:17px;font-weight:800;}
+.sort-sheet .sec{font-size:12px;font-weight:700;color:#64748b;margin:14px 0 6px;letter-spacing:.04em;}
+.sort-opt{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin-bottom:6px;border-radius:12px;border:1px solid #dbe4f3;background:#fff;color:#102C77;font-size:15px;font-weight:700;cursor:pointer;text-align:left;font-family:inherit;}
+.sort-opt small{display:block;font-size:12px;font-weight:500;color:#64748b;margin-top:1px;}
 .sort-opt .dot{flex-shrink:0;width:16px;height:16px;border-radius:50%;border:2px solid #b8c4d9;}
-.sort-opt.on{border-color:#2563eb;background:#eef4ff;}
-.sort-opt.on .dot{border-color:#2563eb;background:radial-gradient(#2563eb 45%,transparent 50%);}
+.sort-opt.on{border-color:#035BFE;background:#eef4ff;}
+.sort-opt.on .dot{border-color:#035BFE;background:radial-gradient(#035BFE 45%,transparent 50%);}
 .sort-chips{display:flex;gap:6px;flex-wrap:wrap;}
-.sort-chip{padding:8px 14px;border-radius:20px;border:1px solid #dbe4f3;background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
-.sort-chip.on{background:#16305e;color:#fff;border-color:#16305e;}
-.sort-close{width:100%;margin-top:14px;padding:12px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+.sort-chip{padding:8px 14px;border-radius:20px;border:1px solid #dbe4f3;background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.sort-chip.on{background:#102C77;color:#fff;border-color:#102C77;}
+.sort-close{width:100%;margin-top:14px;padding:12px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
 
 /* COUNT */
 .count-bar{padding:8px 16px 4px;display:flex;align-items:center;justify-content:space-between;}
-.count-label{font-size:10px;color:var(--muted);letter-spacing:.1em;}
-.count-num{font-family:'Playfair Display',serif;font-size:13px;color:var(--gold);}
+.count-label{font-size:12px;color:var(--muted);letter-spacing:.1em;}
+.count-num{font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;color:var(--gold);}
 
 /* CARD LIST */
 .card-list{padding:4px 12px 100px;display:flex;flex-direction:column;gap:10px;}
 
 /* BIZ CARD */
-.biz-card{background:#ffffff;border:1px solid rgba(37,99,235,0.25);border-radius:16px;overflow:hidden;transition:all .3s;}
-.biz-card:hover{background:#eef4ff;border-color:rgba(37,99,235,0.4);}
+.biz-card{background:#ffffff;border:1px solid rgba(3,91,254,0.25);border-radius:16px;overflow:hidden;transition:all .3s;}
+.biz-card:hover{background:#eef4ff;border-color:rgba(3,91,254,0.4);}
 .card-main{padding:16px 16px 10px;display:flex;gap:12px;align-items:flex-start;}
-.card-avatar{width:48px;height:48px;border-radius:12px;flex-shrink:0;background:#16305e;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:20px;color:#f6f8fc;overflow:hidden;}
+.card-avatar{width:48px;height:48px;border-radius:12px;flex-shrink:0;background:#102C77;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:22px;color:#f6f8fc;overflow:hidden;}
 .card-avatar img{width:100%;height:100%;object-fit:cover;}
 .card-info{flex:1;min-width:0;}
 .fav-btn{flex-shrink:0;border:none;background:none;font-size:22px;line-height:1;color:#b8c4d9;cursor:pointer;padding:2px 4px;margin:-2px -4px 0 0;}
 .fav-btn.on{color:#f5a623;}
-.card-name{font-family:'Nanum Gothic',sans-serif;font-size:16px;font-weight:800;color:#0b1c3d;margin-bottom:2px;}
-.card-name-en{font-family:'Playfair Display',serif;font-size:11px;color:var(--gold);font-style:italic;margin-bottom:4px;}
+.card-name{font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:17px;font-weight:800;color:#102C77;margin-bottom:2px;}
+.card-name-en{font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;color:var(--gold);margin-bottom:4px;}
 .card-company{font-size:12px;color:#3b4a63;margin-bottom:2px;font-weight:500;}
-.info-edit-btn{border:none;background:none;font-size:11px;color:#8896b0;cursor:pointer;padding:0 4px;margin-left:4px;vertical-align:middle;}
+.info-edit-btn{border:none;background:none;font-size:12px;color:#8896b0;cursor:pointer;padding:0 4px;margin-left:4px;vertical-align:middle;}
 .info-edit{margin:4px 0 6px;display:none;}
 .info-edit.open{display:block;}
-.info-edit input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;margin-bottom:4px;font-family:'Noto Sans KR',sans-serif;background:#fff;}
+.info-edit input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;margin-bottom:4px;font-family:'Paperlogy','Noto Sans KR',sans-serif;background:#fff;}
 .info-edit .row{display:flex;gap:6px;}
 .info-edit button{flex:1;border:1px solid var(--border);border-radius:8px;padding:6px;font-size:12px;cursor:pointer;background:#fff;}
-.info-edit .ok{background:#16305e;color:#fff;border-color:#16305e;}
-.card-chapter{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#16305e;background:rgba(255,255,255,0.4);border-radius:6px;padding:2px 7px;}
-.bni-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(200,16,46,0.1);border:1px solid rgba(200,16,46,0.3);border-radius:8px;padding:2px 8px;font-size:10px;color:#C8102E;font-weight:600;margin-top:5px;}
+.info-edit .ok{background:#102C77;color:#fff;border-color:#102C77;}
+.card-chapter{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#102C77;background:rgba(255,255,255,0.4);border-radius:6px;padding:2px 7px;}
+.bni-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(200,16,46,0.1);border:1px solid rgba(200,16,46,0.3);border-radius:8px;padding:2px 8px;font-size:12px;color:#C8102E;font-weight:600;margin-top:5px;}
 .bni-dot{width:4px;height:4px;background:var(--red);border-radius:50%;flex-shrink:0;}
 
 /* ACTIONS */
 .card-actions{padding:0 12px 12px;display:flex;flex-wrap:wrap;gap:7px;}
-.act-btn{flex:1;padding:9px 6px;border-radius:10px;flex-basis:30%;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;font-family:'Noto Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;border:none;min-height:36px;transition:all .2s;}
-.act-call{background:var(--gold-dim);border:1px solid rgba(37,99,235,0.3);color:var(--gold);}
-.act-view{background:rgba(255,255,255,0.5);border:1px solid rgba(37,99,235,0.2);color:#16305e;}
+.act-btn{flex:1;padding:9px 6px;border-radius:10px;flex-basis:30%;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;border:none;min-height:36px;transition:all .2s;}
+.act-call{background:var(--gold-dim);border:1px solid rgba(3,91,254,0.3);color:var(--gold);}
+.act-view{background:rgba(255,255,255,0.5);border:1px solid rgba(3,91,254,0.2);color:#102C77;}
 .act-del{background:rgba(200,16,46,0.12);border:1px solid rgba(200,16,46,0.3);color:#C8102E;padding:9px 6px;}
 .act-btn:hover{opacity:.75;transform:scale(0.97);}
 .act-mandu{flex-basis:100%;background:rgba(107,56,212,0.1);border:1px solid rgba(107,56,212,0.35);color:#5a2fb8;}
-.act-share{background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.25);color:#16305e;padding:9px 6px;}
-.act-vcf{background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.25);color:#16305e;padding:9px 6px;}
+.act-share{background:rgba(3,91,254,0.1);border:1px solid rgba(3,91,254,0.25);color:#102C77;padding:9px 6px;}
+.act-vcf{background:rgba(3,91,254,0.1);border:1px solid rgba(3,91,254,0.25);color:#102C77;padding:9px 6px;}
 
 /* CRM */
 .card-crm{border-top:1px solid var(--border);padding:10px 14px;display:none;}
 .card-crm.open{display:block;}
-.crm-title{font-size:10px;color:var(--gold);letter-spacing:.1em;margin-bottom:8px;}
+.crm-title{font-size:12px;color:var(--gold);letter-spacing:.1em;margin-bottom:8px;}
 .crm-row{display:flex;gap:8px;margin-bottom:8px;}
-.crm-input{flex:1;background:rgba(255,255,255,0.8);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--cream);font-family:'Noto Sans KR',sans-serif;outline:none;}
+.crm-input{flex:1;background:rgba(255,255,255,0.8);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--cream);font-family:'Paperlogy','Noto Sans KR',sans-serif;outline:none;}
 .crm-input:focus{border-color:var(--gold);}
-.crm-save{background:var(--gold);color:#ffffff;border:none;border-radius:8px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;}
-.memo-input{width:100%;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;font-family:'Noto Sans KR',sans-serif;resize:vertical;box-sizing:border-box;}
+.crm-save{background:var(--gold);color:#ffffff;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;white-space:nowrap;}
+.memo-input{width:100%;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;font-family:'Paperlogy','Noto Sans KR',sans-serif;resize:vertical;box-sizing:border-box;}
 .crm-log{margin-top:6px;}
-.crm-item{font-size:11px;color:var(--muted);padding:5px 0;border-bottom:1px solid rgba(37,99,235,0.08);display:flex;justify-content:space-between;align-items:center;}
+.crm-item{font-size:12px;color:var(--muted);padding:5px 0;border-bottom:1px solid rgba(3,91,254,0.08);display:flex;justify-content:space-between;align-items:center;}
 .crm-item:last-child{border-bottom:none;}
 .crm-item-text{flex:1;}
 .crm-item-del{background:none;border:none;color:rgba(200,16,46,0.4);cursor:pointer;font-size:12px;padding:0 4px;}
-.crm-toggle{width:100%;background:rgba(255,255,255,0.2);border:none;color:#16305e;font-size:10px;letter-spacing:.07em;cursor:pointer;padding:6px 14px;font-family:'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:5px;border-top:1px solid rgba(37,99,235,0.08);transition:color .2s;}
+.crm-toggle{width:100%;background:rgba(255,255,255,0.2);border:none;color:#102C77;font-size:12px;letter-spacing:.07em;cursor:pointer;padding:6px 14px;font-family:'Paperlogy','Noto Sans KR',sans-serif;display:flex;align-items:center;gap:5px;border-top:1px solid rgba(3,91,254,0.08);transition:color .2s;}
 .crm-toggle:hover{color:var(--gold);}
-.card-saved{padding:0 14px 10px;font-size:10px;color:rgba(240,232,216,0.18);}
+.card-saved{padding:0 14px 10px;font-size:12px;color:rgba(240,232,216,0.18);}
 
 /* LOGIN */
 .login-screen{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:80vh;padding:32px 24px 120px;text-align:center;}
 .login-icon{font-size:56px;margin-bottom:20px;line-height:0;}
 .login-icon .ci{width:96px;height:96px;}
-.login-title{font-family:'Nanum Gothic',sans-serif;font-size:22px;font-weight:800;color:#16305e;margin-bottom:10px;}
+.login-title{font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:22px;font-weight:800;color:#102C77;margin-bottom:10px;}
 .login-desc{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:24px;}
 .auth-tabs{display:flex;gap:0;margin-bottom:20px;width:100%;max-width:300px;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.auth-tab{flex:1;background:none;border:none;padding:10px 16px;white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif;}
+.auth-tab{flex:1;background:none;border:none;padding:10px 16px;white-space:nowrap;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .2s;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
 .auth-tab.active{background:var(--gold);color:#ffffff;}
 .auth-form{width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
-.auth-input{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--cream);font-size:14px;font-family:'Noto Sans KR',sans-serif;outline:none;width:100%;}
+.auth-input{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--cream);font-size:15px;font-family:'Paperlogy','Noto Sans KR',sans-serif;outline:none;width:100%;}
 .auth-input:focus{border-color:var(--gold);}
-.auth-submit{background:var(--gold);color:#ffffff;border:none;border-radius:30px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;width:100%;}
-.error-msg{color:#ff9e8f;font-size:11px;min-height:16px;}
-.social-divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:11px;width:100%;max-width:300px;}
+.auth-submit{background:var(--gold);color:#ffffff;border:none;border-radius:30px;padding:13px;font-weight:800;font-size:15px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;width:100%;}
+.error-msg{color:#ff9e8f;font-size:12px;min-height:16px;}
+.social-divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:12px;width:100%;max-width:300px;}
 .social-divider div{flex:1;height:1px;background:var(--border);}
 .social-buttons{display:flex;gap:10px;width:100%;max-width:300px;}
-.google-btn,.kakao-btn,.naver-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:40px;padding:11px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif;}
+.google-btn,.kakao-btn,.naver-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:40px;padding:11px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
 .google-btn{background:#fff;color:#1a1a1a;box-shadow:0 2px 8px rgba(0,0,0,0.2);padding:14px 16px;font-size:15px;border:1px solid rgba(0,0,0,0.08);}
-.kakao-btn{background:#FEE500;color:#191919;padding:13px 16px;font-size:14px;}
-.naver-btn{background:#03C75A;color:#fff;padding:13px 16px;font-size:14px;}
+.kakao-btn{background:#FEE500;color:#191919;padding:13px 16px;font-size:15px;}
+.naver-btn{background:#03C75A;color:#fff;padding:13px 16px;font-size:15px;}
 .google-btn:hover,.kakao-btn:hover,.naver-btn:hover{transform:translateY(-2px);}
 .login-guide{width:100%;max-width:300px;font-size:12px;color:#3b4a63;line-height:1.7;margin:10px 0 8px;}
-.login-guide b{color:#16305e;}
+.login-guide b{color:#102C77;}
 .auth-help{font-size:12px;color:var(--muted);line-height:1.7;}
-.auth-help a{color:#2563eb;text-decoration:underline;cursor:pointer;}
+.auth-help a{color:#035BFE;text-decoration:underline;cursor:pointer;}
 
 /* MISC */
 .loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:14px;}
-.spinner{width:32px;height:32px;border:3px solid rgba(37,99,235,0.15);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+.spinner{width:32px;height:32px;border:3px solid rgba(3,91,254,0.15);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg)}}
 .loading-text{font-size:12px;color:var(--muted);}
 .empty-state{display:flex;flex-direction:column;align-items:center;padding:60px 28px;text-align:center;}
 .empty-icon{font-size:48px;margin-bottom:16px;line-height:0;}
 .empty-icon .ci{width:76px;height:76px;}
-.empty-title{font-size:15px;font-weight:700;color:#16305e;margin-bottom:6px;}
+.empty-title{font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;}
 .empty-desc{font-size:12px;color:var(--muted);line-height:1.75;}
-.ai-result{margin:0 12px 8px;padding:10px 14px;background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.2);border-radius:10px;font-size:12px;color:rgba(240,232,216,0.7);line-height:1.6;}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:rgba(255,255,255,0.97);backdrop-filter:blur(16px);border-top:1px solid rgba(37,99,235,0.15);z-index:200;display:flex;}
-.nav-btn{flex:1;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);text-decoration:none;background:none;border:none;cursor:pointer;transition:all .3s;font-family:'Noto Sans KR',sans-serif;}
-.nav-btn .icon{font-size:20px;line-height:1;}
+.ai-result{margin:0 12px 8px;padding:10px 14px;background:rgba(3,91,254,0.06);border:1px solid rgba(3,91,254,0.2);border-radius:10px;font-size:12px;color:rgba(240,232,216,0.7);line-height:1.6;}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:rgba(255,255,255,0.97);backdrop-filter:blur(16px);border-top:1px solid rgba(3,91,254,0.15);z-index:200;display:flex;}
+.nav-btn{flex:1;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted);text-decoration:none;background:none;border:none;cursor:pointer;transition:all .3s;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.nav-btn .icon{font-size:22px;line-height:1;}
 .nav-btn:hover,.nav-btn.active{color:var(--gold);}
 /* 아이콘 세트 (body 아래 #ci-* 심볼, ci() 로 그림) */
 .ci{width:22px;height:22px;display:inline-block;vertical-align:middle;flex-shrink:0;}
 .nav-btn .ci{width:24px;height:24px;filter:grayscale(1);opacity:.45;transition:filter .3s,opacity .3s;}
 .nav-btn:hover .ci,.nav-btn.active .ci{filter:none;opacity:1;}
-.nav-btn.nav-add .ci{width:28px;height:28px;margin:-2px 0 -2px;filter:drop-shadow(0 2px 4px rgba(37,99,235,.3));opacity:1;}
+.nav-btn.nav-add .ci{width:28px;height:28px;margin:-2px 0 -2px;filter:drop-shadow(0 2px 4px rgba(3,91,254,.3));opacity:1;}
 .ci-lg{width:72px;height:72px;}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(20,18,9,0.97);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px 18px;font-size:12px;color:#fdfaf3;z-index:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;}
 .toast.show{opacity:1;}
@@ -189,53 +205,55 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
 .scan-modal{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:400;display:flex;align-items:flex-end;justify-content:center;}
 .scan-sheet{background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:24px 20px 40px;max-height:90vh;overflow-y:auto;}
 .scan-btn-row{display:flex;gap:10px;margin-bottom:20px;}
-.scan-action-btn{flex:1;padding:18px 10px;border-radius:16px;border:none;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;}
-.scan-action-btn.cam{background:#16305e;color:#f6f8fc;}
-.scan-action-btn.gal{background:#eaf0f9;color:#16305e;border:1.5px solid rgba(37,99,235,0.2);}
+.scan-action-btn{flex:1;padding:18px 10px;border-radius:16px;border:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.scan-action-btn.cam{background:#102C77;color:#f6f8fc;}
+.scan-action-btn.gal{background:#eaf0f9;color:#102C77;border:1.5px solid rgba(3,91,254,0.2);}
 .scan-action-btn .bi{font-size:28px;}
 .ocr-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 0;}
-.ocr-spinner{width:36px;height:36px;border:3px solid rgba(37,99,235,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+.ocr-spinner{width:36px;height:36px;border:3px solid rgba(3,91,254,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
 .ocr-preview{width:100%;border-radius:12px;margin-bottom:14px;max-height:160px;object-fit:cover;}
 .ocr-field{margin-bottom:10px;}
-.ocr-label{font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:.05em;}
-.ocr-input{width:100%;background:rgba(255,255,255,0.9);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;color:#16305e;font-family:'Noto Sans KR',sans-serif;outline:none;}
+.ocr-label{font-size:12px;color:var(--muted);margin-bottom:4px;letter-spacing:.05em;}
+.ocr-input{width:100%;background:rgba(255,255,255,0.9);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;color:#102C77;font-family:'Paperlogy','Noto Sans KR',sans-serif;outline:none;}
 .ocr-input:focus{border-color:var(--gold);}
 .card-wrap{display:flex;position:relative;}
 .alpha-index{position:fixed;right:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;z-index:100;background:rgba(255,255,255,0.9);border-radius:12px;padding:6px 4px;}
-.alpha-btn{font-size:11px;font-weight:700;color:#16305e;cursor:pointer;padding:2px 4px;border-radius:4px;text-align:center;line-height:1.4;text-decoration:none;}
+.alpha-btn{font-size:12px;font-weight:700;color:#102C77;cursor:pointer;padding:2px 4px;border-radius:4px;text-align:center;line-height:1.4;text-decoration:none;}
 .alpha-btn.active:hover{background:var(--gold);color:#fff;}
 .alpha-btn.disabled{color:#ccc;cursor:default;}
-.alpha-divider{padding:6px 12px 2px;font-size:12px;font-weight:800;color:var(--gold);border-bottom:1px solid rgba(37,99,235,0.2);margin-bottom:4px;}
-.upd-divider{color:#2563eb;background:linear-gradient(90deg,rgba(37,99,235,0.14),transparent);border-bottom:1.5px solid rgba(37,99,235,0.5);border-radius:8px 8px 0 0;padding-top:8px;padding-bottom:4px;}
+.alpha-divider{padding:6px 12px 2px;font-size:12px;font-weight:800;color:var(--gold);border-bottom:1px solid rgba(3,91,254,0.2);margin-bottom:4px;}
+.upd-divider{color:#035BFE;background:linear-gradient(90deg,rgba(3,91,254,0.14),transparent);border-bottom:1.5px solid rgba(3,91,254,0.5);border-radius:8px 8px 0 0;padding-top:8px;padding-bottom:4px;}
 
 /* HOME VIEW */
-.home-hero{margin:14px 16px 10px;padding:20px 18px;border-radius:18px;background:linear-gradient(135deg,#1d4ed8,#3b82f6 60%,#60a5fa);color:#fff;box-shadow:0 8px 24px rgba(37,99,235,0.25);}
-.home-hero-label{font-size:10px;letter-spacing:.18em;opacity:.75;font-weight:700;margin-bottom:12px;}
+.home-hero{margin:14px 16px 10px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#102C77 0%,#035BFE 55%,#336FDF 100%);color:#fff;box-shadow:0 10px 28px rgba(3,91,254,0.28);}
+.home-hero-label{font-size:13px;opacity:.95;font-weight:700;margin-bottom:12px;}
 .home-hero-stats{display:flex;gap:8px;margin-bottom:14px;}
-.home-stat{flex:1;text-align:center;background:rgba(255,255,255,0.12);border-radius:12px;padding:10px 4px;}
-.home-stat-num{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;}
-.home-stat-label{font-size:10px;opacity:.85;margin-top:2px;}
-.home-hero-btn{width:100%;border:none;background:#fff;color:#1d4ed8;font-weight:800;font-size:13px;padding:11px;border-radius:11px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
-.home-ac{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding:14px;border-radius:16px;text-decoration:none;background:linear-gradient(135deg,#16305e,#2563eb);color:#fff;box-shadow:0 6px 18px rgba(37,99,235,0.22);}
-.home-bh{background:#fff;color:#16305e;border:1.5px solid rgba(201,164,90,0.55);box-shadow:none;}
-.home-bh .home-ac-ico{background:rgba(201,164,90,0.16);}
-.home-ac-ico{flex-shrink:0;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;font-size:19px;}
+.home-stat{flex:1;text-align:center;background:rgba(255,255,255,0.14);border-radius:10px;padding:12px 4px 10px;}
+.home-stat-num{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;}
+.home-stat-label{font-size:12px;opacity:.92;margin-top:3px;}
+.home-stat-sub{display:block;font-weight:700;opacity:.85;margin-top:1px;}
+.home-hero-btn{width:100%;border:none;background:#fff;color:#035BFE;font-weight:800;font-size:15px;padding:12px;border-radius:10px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.home-ac{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding:14px;border-radius:16px;text-decoration:none;background:linear-gradient(135deg,#102C77,#035BFE);color:#fff;box-shadow:0 6px 18px rgba(3,91,254,0.22);}
+.home-bh{background:#fff;color:#102C77;border:1px solid var(--border);box-shadow:none;}
+.home-bh small{color:#475569;opacity:1;}
+.home-bh .home-ac-ico{background:rgba(3,91,254,0.08);}
+.home-ac-ico{flex-shrink:0;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;font-size:22px;}
 .home-ac-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;}
-.home-ac-share{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:none;border-radius:12px;background:rgba(255,255,255,0.18);color:#fff;font-size:16px;padding:8px 10px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
-.home-ac-share span{font-size:11px;font-weight:700;}
+.home-ac-share{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:none;border-radius:12px;background:rgba(255,255,255,0.18);color:#fff;font-size:17px;padding:8px 10px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.home-ac-share span{font-size:12px;font-weight:700;}
 .home-ac-txt{flex:1;min-width:0;}
-.home-ac-txt b{display:block;font-size:14px;font-weight:800;}
-.home-ac-txt small{display:block;font-size:11.5px;opacity:.85;margin-top:2px;line-height:1.45;}
+.home-ac-txt b{display:block;font-size:15px;font-weight:800;}
+.home-ac-txt small{display:block;font-size:12px;opacity:.85;margin-top:2px;line-height:1.45;}
 .home-ac-go{font-size:22px;opacity:.8;}
 .home-section{margin:12px 16px 0;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;}
-.home-sec-title{font-size:13px;font-weight:800;color:#16305e;margin-bottom:6px;}
-.home-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(37,99,235,0.08);cursor:pointer;}
+.home-sec-title{font-size:15px;font-weight:800;color:#102C77;margin-bottom:8px;}
+.home-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(3,91,254,0.08);cursor:pointer;}
 .home-item:first-of-type{border-top:none;}
 .home-item-body{flex:1;min-width:0;}
-.home-item-name{font-size:13.5px;font-weight:700;color:#0b1c3d;}
-.home-item-sub{font-size:11.5px;color:#64748b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.home-item-go{color:#94a3b8;font-size:18px;}
-.home-empty{font-size:12px;color:#94a3b8;padding:6px 0;}
+.home-item-name{font-size:15px;font-weight:700;color:#102C77;}
+.home-item-sub{font-size:13px;color:#475569;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.home-item-go{color:#64748b;font-size:17px;}
+.home-empty{font-size:13px;color:#475569;padding:6px 0;}
 .card-list{flex:1;padding-right:24px;}
 
 .ai-loading{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:12px;color:var(--gold);}
@@ -244,30 +262,30 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
 .ai-dot:nth-child(3){animation-delay:.3s;}
 @keyframes bounce{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
 /* ===== 명함 업데이트 알림 ===== */
-.upd-badge{display:inline-block;background:linear-gradient(135deg,#2563eb,#60a5fa);color:#16305e;font-size:9px;font-weight:800;padding:2px 7px;border-radius:8px;margin-left:6px;vertical-align:2px;animation:updPulse 1.6s ease-in-out infinite;}
+.upd-badge{display:inline-block;background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#102C77;font-size:12px;font-weight:800;padding:2px 7px;border-radius:8px;margin-left:6px;vertical-align:2px;animation:updPulse 1.6s ease-in-out infinite;}
 @keyframes updPulse{0%,100%{opacity:1}50%{opacity:.5}}
-.upd-banner{display:flex;align-items:center;gap:8px;background:rgba(37,99,235,0.12);border:1px solid rgba(37,99,235,0.45);border-radius:10px;padding:9px 11px;margin-top:8px;}
-.upd-banner-txt{flex:1;font-size:11.5px;color:#1d4fc4;font-weight:600;line-height:1.5;word-break:break-all;}
-.upd-date{color:#2563eb;font-weight:400;font-size:10px;margin-left:6px;}
-.upd-ok{border:none;background:#2563eb;color:#fff;font-size:11px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;flex-shrink:0;}
+.upd-banner{display:flex;align-items:center;gap:8px;background:rgba(3,91,254,0.12);border:1px solid rgba(3,91,254,0.45);border-radius:10px;padding:9px 11px;margin-top:8px;}
+.upd-banner-txt{flex:1;font-size:12px;color:#1d4fc4;font-weight:600;line-height:1.5;word-break:break-all;}
+.upd-date{color:#035BFE;font-weight:400;font-size:12px;margin-left:6px;}
+.upd-ok{border:none;background:#035BFE;color:#fff;font-size:12px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;flex-shrink:0;}
 .mycard-sheet{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:600;display:flex;align-items:flex-end;justify-content:center;}
 .mycard-sheet-box{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:430px;padding:20px 20px 28px;box-sizing:border-box;}
-.mycard-sheet-btn{display:block;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:none;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:9px;font-family:'Noto Sans KR',sans-serif;}
+.mycard-sheet-btn{display:block;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:9px;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
 /* ===== 디카 저장 팝업 · 홈화면 추가 팝업 (아래에서 올라오는 시트) ===== */
 .dica-popup,.install-popup{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:450;align-items:flex-end;justify-content:center;padding:16px;}
-.dica-sheet,.install-sheet{background:#f6f8fc;border-radius:20px;padding:26px 22px 20px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow-y:auto;text-align:center;font-family:'Noto Sans KR',sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,0.2);}
-.dica-avatar{width:60px;height:60px;border-radius:50%;background:#16305e;color:#f6f8fc;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
-.dica-name{font-size:19px;font-weight:800;color:#16305e;}
+.dica-sheet,.install-sheet{background:#f6f8fc;border-radius:20px;padding:26px 22px 20px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow-y:auto;text-align:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,0.2);}
+.dica-avatar{width:60px;height:60px;border-radius:50%;background:#102C77;color:#f6f8fc;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+.dica-name{font-size:22px;font-weight:800;color:#102C77;}
 .dica-sub{font-size:13px;color:#5b7bb0;margin-top:4px;}
 .dica-company{font-size:13px;color:#3b4a63;margin:2px 0 14px;}
-.dica-save-btn,.install-main-btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;background:#16305e;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
-.dica-cancel-btn,.install-skip-btn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:transparent;color:#5b7bb0;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.dica-save-btn,.install-main-btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
+.dica-cancel-btn,.install-skip-btn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:transparent;color:#5b7bb0;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
 .install-icon{font-size:40px;margin-bottom:10px;}
-.install-title{font-size:17px;font-weight:800;color:#16305e;margin-bottom:8px;}
+.install-title{font-size:17px;font-weight:800;color:#102C77;margin-bottom:8px;}
 .install-desc{font-size:13px;color:#3b4a63;line-height:1.7;margin-bottom:14px;}
 #installSteps{text-align:left;margin-bottom:16px;}
 .install-step{display:flex;align-items:center;gap:10px;padding:8px 0;}
-.install-step-num{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:rgba(37,99,235,0.13);color:#2563eb;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.install-step-num{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:rgba(3,91,254,0.13);color:#035BFE;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;}
 .install-step-text{font-size:13px;color:#3b4a63;line-height:1.5;}
 </style>
   <meta name="mobile-web-app-capable" content="yes">
@@ -317,7 +335,7 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
 <!-- 카드북 아이콘 세트 (Stitch 디자인을 SVG로 다시 그림, 좌표 0~240) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="ciG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+    <linearGradient id="ciG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#336FDF"/><stop offset="1" stop-color="#035BFE"/></linearGradient>
     <linearGradient id="ciL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc5fb"/><stop offset="1" stop-color="#7aa5f5"/></linearGradient>
     <linearGradient id="ciT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef5fe"/><stop offset="1" stop-color="#dbe9fe"/></linearGradient>
     <symbol id="ci-tile" viewBox="0 0 240 240"><rect x="16" y="16" width="208" height="208" rx="46" fill="url(#ciT)"/></symbol>
@@ -330,7 +348,7 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
       <rect x="72" y="146" width="76" height="5" rx="2.5" fill="#fff" opacity=".4"/>
     </symbol>
     <symbol id="ci-scan" viewBox="0 0 240 240">
-      <path d="M58 82V68a10 10 0 0 1 10-10h14M158 58h14a10 10 0 0 1 10 10v14M182 156v14a10 10 0 0 1-10 10h-14M82 180H68a10 10 0 0 1-10-10v-14" fill="none" stroke="#60a5fa" stroke-width="6" stroke-linecap="round"/>
+      <path d="M58 82V68a10 10 0 0 1 10-10h14M158 58h14a10 10 0 0 1 10 10v14M182 156v14a10 10 0 0 1-10 10h-14M82 180H68a10 10 0 0 1-10-10v-14" fill="none" stroke="#6B8BD4" stroke-width="6" stroke-linecap="round"/>
       <rect x="78" y="80" width="92" height="68" rx="11" fill="url(#ciG)"/>
       <circle cx="97" cy="100" r="8" fill="#fff"/>
       <rect x="110" y="97" width="32" height="6" rx="3" fill="#fff"/>
@@ -346,7 +364,7 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
       <circle cx="120" cy="66" r="7" fill="url(#ciG)"/>
       <path d="M120 70c-24 0-40 19-40 44v26l-10 14h100l-10-14v-26c0-25-16-44-40-44z" fill="url(#ciG)" stroke="url(#ciG)" stroke-width="4" stroke-linejoin="round"/>
       <path d="M107 164a13 13 0 0 0 26 0" fill="none" stroke="url(#ciG)" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="160" cy="76" r="16" fill="#fff"/><circle cx="160" cy="76" r="8" fill="#3b82f6"/>
+      <circle cx="160" cy="76" r="16" fill="#fff"/><circle cx="160" cy="76" r="8" fill="#336FDF"/>
     </symbol>
     <symbol id="ci-home" viewBox="0 0 240 240">
       <path d="M120 74l46 38v54a10 10 0 0 1-10 10H84a10 10 0 0 1-10-10v-54z" fill="url(#ciG)" stroke="url(#ciG)" stroke-width="6" stroke-linejoin="round"/>
@@ -364,16 +382,16 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
     <symbol id="ci-qr" viewBox="0 0 240 240">
       <g fill="url(#ciG)"><rect x="60" y="60" width="48" height="48" rx="11"/><rect x="132" y="60" width="48" height="48" rx="11"/><rect x="60" y="132" width="48" height="48" rx="11"/></g>
       <g fill="#fff"><rect x="75" y="75" width="18" height="18" rx="4"/><rect x="147" y="75" width="18" height="18" rx="4"/><rect x="75" y="147" width="18" height="18" rx="4"/></g>
-      <rect x="132" y="132" width="20" height="20" rx="5" fill="url(#ciG)"/><rect x="160" y="132" width="20" height="20" rx="5" fill="#60a5fa"/>
-      <rect x="132" y="160" width="20" height="20" rx="5" fill="#60a5fa"/><rect x="160" y="160" width="20" height="20" rx="5" fill="url(#ciG)"/>
+      <rect x="132" y="132" width="20" height="20" rx="5" fill="url(#ciG)"/><rect x="160" y="132" width="20" height="20" rx="5" fill="#6B8BD4"/>
+      <rect x="132" y="160" width="20" height="20" rx="5" fill="#6B8BD4"/><rect x="160" y="160" width="20" height="20" rx="5" fill="url(#ciG)"/>
     </symbol>
     <symbol id="ci-share" viewBox="0 0 240 240">
       <path d="M120 84L76 140h88z" fill="#dbeafe" stroke="#93c5fd" stroke-width="8" stroke-linejoin="round"/>
       <g fill="#fff" stroke="url(#ciG)" stroke-width="8"><circle cx="120" cy="84" r="17"/><circle cx="76" cy="140" r="14"/><circle cx="164" cy="140" r="14"/></g>
     </symbol>
     <symbol id="ci-refer" viewBox="0 0 240 240">
-      <path d="M148 64l22-10" stroke="#60a5fa" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 10"/>
-      <circle cx="184" cy="50" r="10" fill="#fff" stroke="#60a5fa" stroke-width="6"/>
+      <path d="M148 64l22-10" stroke="#6B8BD4" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 10"/>
+      <circle cx="184" cy="50" r="10" fill="#fff" stroke="#6B8BD4" stroke-width="6"/>
       <path d="M120 76L68 162h104z" fill="#dbeafe" stroke="#93c5fd" stroke-width="9" stroke-linejoin="round"/>
       <g fill="#fff" stroke="url(#ciG)" stroke-width="9"><circle cx="120" cy="76" r="22"/><circle cx="68" cy="162" r="18"/><circle cx="172" cy="162" r="18"/></g>
     </symbol>
@@ -392,7 +410,7 @@ function ci(n,tile,cls){return '<svg class="ci'+(cls?' '+cls:'')+'" viewBox="'+(
 </div>
 <div class="toast" id="toast"></div>
 <!-- 사업자 정보 (전자상거래법 표시 의무 · PG사 심사 요건) -->
-<footer class="biz-info" style="max-width:430px;margin:0 auto;padding:16px 20px 96px;text-align:center;font-size:10.5px;line-height:1.7;color:#7a8699;">
+<footer class="biz-info" style="max-width:430px;margin:0 auto;padding:16px 20px 96px;text-align:center;font-size:12px;line-height:1.7;color:#7a8699;">
   티엠링크(T.M Link) · 대표 송승훈 · 사업자등록번호 253-63-00948 · 통신판매업 신고 제2026-부산사상구-0340호<br>
   부산광역시 사상구 가야대로378번길 1 (주례동, 팍스타운) 1704호 · 010-5334-2544 · jinjjabg@gmail.com<br>
   <a href="./terms.html" target="_blank" style="color:#7a8699;">이용약관</a> · <a href="./privacy.html" target="_blank" style="color:#7a8699;">개인정보처리방침</a>
@@ -408,8 +426,8 @@ if('serviceWorker' in navigator) {
       nw && nw.addEventListener('statechange', () => {
         if(nw.state === 'installed' && navigator.serviceWorker.controller) {
           const bar = document.createElement('div');
-          bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;background:#16305e;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-family:"Noto Sans KR",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
-          bar.innerHTML = '<span>🆕 새 버전이 있어요</span><button onclick="location.reload()" style="border:none;background:#fff;color:#16305e;font-weight:700;padding:7px 14px;border-radius:9px;cursor:pointer">새로고침</button>';
+          bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;background:#102C77;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-family:"Paperlogy","Noto Sans KR",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+          bar.innerHTML = '<span>🆕 새 버전이 있어요</span><button onclick="location.reload()" style="border:none;background:#fff;color:#102C77;font-weight:700;padding:7px 14px;border-radius:9px;cursor:pointer">새로고침</button>';
           document.body.appendChild(bar);
         }
       });
@@ -555,8 +573,8 @@ function initial(n) { return n ? n.charAt(0) : '?'; }
 function renderLogin() {
   const pendingName = new URLSearchParams(window.location.search).get('name');
   const cardBanner = pendingName ? `
-    <div style="background:#16305e;border-radius:14px;padding:16px 18px;margin-bottom:20px;text-align:center;">
-      <div style="font-size:22px;margin-bottom:6px;">💾</div>
+    <div style="background:#102C77;border-radius:14px;padding:16px 18px;margin-bottom:20px;text-align:center;">
+      <div style="font-size:22px;margin-bottom:6px;"><span class="ms">save</span></div>
       <div style="font-size:15px;font-weight:700;color:#f6f8fc;margin-bottom:4px;">${_cbEsc(pendingName)}님의 명함을 저장할게요</div>
       <div style="font-size:12px;color:rgba(255,255,255,0.6);">로그인 후 바로 저장됩니다</div>
     </div>` : '';
@@ -565,18 +583,18 @@ function renderLogin() {
       ${cardBanner}
       <div class="login-icon">${ci('cards',1)}</div>
       <div class="login-title">카드북</div>
-      <div class="login-desc">명함·카드를 한곳에 모으고, 기억나는 단어로 바로 찾으세요<br><a href="javascript:void(0)" onclick="openPricingModal()" style="color:#2563eb;font-size:12px;text-decoration:underline;">가입 시 이미지 명함 50장 무료 · 요금제 보기</a></div>
+      <div class="login-desc">명함·카드를 한곳에 모으고, 기억나는 단어로 바로 찾으세요<br><a href="javascript:void(0)" onclick="openPricingModal()" style="color:#035BFE;font-size:12px;text-decoration:underline;">가입 시 이미지 명함 50장 무료 · 요금제 보기</a></div>
       <div style="width:100%;max-width:300px;margin-bottom:4px;">
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px 14px;background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.18);border-radius:12px;">
-          <input type="checkbox" id="privacyAgree" style="margin-top:2px;width:16px;height:16px;flex-shrink:0;accent-color:#2563eb;cursor:pointer;">
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px 14px;background:rgba(3,91,254,0.06);border:1px solid rgba(3,91,254,0.18);border-radius:12px;">
+          <input type="checkbox" id="privacyAgree" style="margin-top:2px;width:16px;height:16px;flex-shrink:0;accent-color:#035BFE;cursor:pointer;">
           <span style="font-size:12px;color:#3b4a63;line-height:1.7;">
-            <b style="color:#16305e;">[필수]</b> 이용약관 및 개인정보 수집·이용에 동의합니다.<br>
+            <b style="color:#102C77;">[필수]</b> 이용약관 및 개인정보 수집·이용에 동의합니다.<br>
             타인 명함 등록 시 해당 정보 주체의 동의를 받을 책임은 이용자 본인에게 있습니다.<br>
-            <a href="./terms.html" target="_blank" style="color:#2563eb;text-decoration:underline;font-size:11px;">이용약관 보기 →</a>　
-            <a href="./privacy.html" target="_blank" style="color:#2563eb;text-decoration:underline;font-size:11px;">개인정보처리방침 보기 →</a>
+            <a href="./terms.html" target="_blank" style="color:#035BFE;text-decoration:underline;font-size:12px;">이용약관 보기 →</a>　
+            <a href="./privacy.html" target="_blank" style="color:#035BFE;text-decoration:underline;font-size:12px;">개인정보처리방침 보기 →</a>
           </span>
         </label>
-        <div id="privacyError" style="font-size:11px;color:#C8102E;margin-top:6px;padding-left:4px;min-height:16px;"></div>
+        <div id="privacyError" style="font-size:12px;color:#C8102E;margin-top:6px;padding-left:4px;min-height:16px;"></div>
       </div>
       <div class="login-guide">처음이세요? <b>아래 버튼으로 로그인하면 바로 가입돼요.</b><br>따로 가입 절차가 없어요.</div>
       <div class="social-buttons">
@@ -654,7 +672,7 @@ function checkPrivacyAgree() {
   const cb = document.getElementById('privacyAgree');
   const errEl = document.getElementById('privacyError');
   if(!cb || cb.checked) { if(errEl) errEl.textContent=''; return true; }
-  if(errEl) errEl.textContent = '⚠️ 개인정보 수집·이용 동의가 필요합니다.';
+  if(errEl) errEl.textContent = '개인정보 수집·이용 동의가 필요합니다.';
   cb.closest('label').style.borderColor = '#C8102E';
   return false;
 }
@@ -848,39 +866,39 @@ window.openAccountModal = function() {
   if(document.getElementById('accountModal')) return;
   const modal = document.createElement('div');
   modal.id = 'accountModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:600;display:flex;align-items:flex-end;justify-content:center;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:600;display:flex;align-items:flex-end;justify-content:center;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:28px 24px 48px;">
       <div style="text-align:center;margin-bottom:24px;">
-        <div style="font-size:13px;font-weight:700;color:#16305e;">계정 설정</div>
+        <div style="font-size:13px;font-weight:700;color:#102C77;">계정 설정</div>
         <div style="font-size:12px;color:#5b7bb0;margin-top:6px;">${_cbEsc(currentUser?.email || '')}</div>
       </div>
       <div id="creditBox" style="background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-        <div><div style="font-size:11px;color:#5b7bb0">남은 스캔 장수</div><div style="font-size:20px;font-weight:800;color:#16305e"><span id="creditNum">…</span>장</div></div>
-        <button onclick="openChargeModal()" style="padding:10px 16px;border-radius:10px;border:none;background:#16305e;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">충전</button>
+        <div><div style="font-size:12px;color:#5b7bb0">남은 스캔 장수</div><div style="font-size:22px;font-weight:800;color:#102C77"><span id="creditNum">…</span>장</div></div>
+        <button onclick="openChargeModal()" style="padding:10px 16px;border-radius:10px;border:none;background:#102C77;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">충전</button>
       </div>
-      <button onclick="openPricingModal()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📋 요금제 자세히 보기</button>
-      ${isAdmin() ? `<button onclick="openBannerStats()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📊 배너 클릭 통계 (관리자)</button>` : ''}
-      <button id="installSettingBtn" onclick="document.getElementById('accountModal').remove();doAddToHome();" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📲 홈화면에 추가하기</button>
-      <button onclick="refreshDicaCards()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">🔄 DiCA 카드 새로고침</button>
-      <button id="phoneAskToggle" onclick="togglePhoneAsk()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📱 저장할 때 폰 연락처에도 저장 묻기: <b>${_phoneAskOn() ? '켜짐' : '꺼짐'}</b></button>
-      <button onclick="sendAllToPhone()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📇 전화번호 있는 명함 전부 폰 연락처로 보내기</button>
-      <button onclick="exportCardsCsv()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.15);background:#fff;color:#16305e;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:12px;">📤 내 명함 전체 엑셀(CSV)로 내보내기</button>
+      <button onclick="openPricingModal()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">list_alt</span> 요금제 자세히 보기</button>
+      ${isAdmin() ? `<button onclick="openBannerStats()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">bar_chart</span> 배너 클릭 통계 (관리자)</button>` : ''}
+      <button id="installSettingBtn" onclick="document.getElementById('accountModal').remove();doAddToHome();" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">install_mobile</span> 홈화면에 추가하기</button>
+      <button onclick="refreshDicaCards()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">refresh</span> DiCA 카드 새로고침</button>
+      <button id="phoneAskToggle" onclick="togglePhoneAsk()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">smartphone</span> 저장할 때 폰 연락처에도 저장 묻기: <b>${_phoneAskOn() ? '켜짐' : '꺼짐'}</b></button>
+      <button onclick="sendAllToPhone()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">contact_phone</span> 전화번호 있는 명함 전부 폰 연락처로 보내기</button>
+      <button onclick="exportCardsCsv()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">ios_share</span> 내 명함 전체 엑셀(CSV)로 내보내기</button>
       <div style="text-align:center;margin-bottom:12px;">
-        <a href="./terms.html" target="_blank" style="color:#5b7bb0;text-decoration:underline;font-size:11px;">이용약관</a>
+        <a href="./terms.html" target="_blank" style="color:#5b7bb0;text-decoration:underline;font-size:12px;">이용약관</a>
         <span style="color:#cbd5e1;margin:0 6px;">·</span>
-        <a href="./privacy.html" target="_blank" style="color:#5b7bb0;text-decoration:underline;font-size:11px;">개인정보처리방침</a>
+        <a href="./privacy.html" target="_blank" style="color:#5b7bb0;text-decoration:underline;font-size:12px;">개인정보처리방침</a>
       </div>
       <button onclick="doLogout();document.getElementById('accountModal').remove();"
-        style="width:100%;padding:14px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:transparent;color:#16305e;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:10px;">
+        style="width:100%;padding:14px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:transparent;color:#102C77;font-size:15px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:10px;">
         로그아웃
       </button>
       <button onclick="confirmDeleteAccount()"
-        style="width:100%;padding:14px;border-radius:12px;border:none;background:rgba(200,16,46,0.08);color:#C8102E;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:16px;">
-        🗑️ 계정 삭제
+        style="width:100%;padding:14px;border-radius:12px;border:none;background:rgba(200,16,46,0.08);color:#C8102E;font-size:15px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:16px;">
+        <span class="ms">delete</span> 계정 삭제
       </button>
       <button onclick="document.getElementById('accountModal').remove()"
-        style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">
+        style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
         닫기
       </button>
     </div>
@@ -895,7 +913,7 @@ window.togglePhoneAsk = function() {
   const on = !_phoneAskOn();
   try { localStorage.setItem(CB_PHONE_ASK_KEY, on ? 'on' : 'off'); } catch(e) {}
   const b = document.getElementById('phoneAskToggle');
-  if(b) b.innerHTML = '📱 저장할 때 폰 연락처에도 저장 묻기: <b>' + (on ? '켜짐' : '꺼짐') + '</b>';
+  if(b) b.innerHTML = '<span class="ms">smartphone</span> 저장할 때 폰 연락처에도 저장 묻기: <b>' + (on ? '켜짐' : '꺼짐') + '</b>';
 };
 // 예전에 저장한 명함도 한 번에 폰으로 (연락처 앱이 같은 번호를 합치거나 중복을 알려줌)
 window.sendAllToPhone = function() {
@@ -934,27 +952,27 @@ window.confirmDeleteAccount = function() {
   document.getElementById('accountModal')?.remove();
   const modal = document.createElement('div');
   modal.id = 'deleteConfirmModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;text-align:center;">
-      <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+      <div style="font-size:40px;margin-bottom:12px;"><span class="ms">warning</span></div>
       <div style="font-size:17px;font-weight:800;color:#1a1a1a;margin-bottom:10px;">계정을 삭제할까요?</div>
       <div style="font-size:13px;color:#666;line-height:1.8;margin-bottom:24px;">
         저장된 <b>명함 전체</b>와 <b>계정 정보</b>가<br>
         <b style="color:#C8102E;">영구적으로 삭제</b>됩니다.<br>
         이 작업은 되돌릴 수 없어요.
-        <div style="font-size:11.5px;color:#888;line-height:1.6;margin-top:10px;text-align:left;background:#f6f6f6;border-radius:10px;padding:9px 11px;">
+        <div style="font-size:12px;color:#888;line-height:1.6;margin-top:10px;text-align:left;background:#f6f6f6;border-radius:10px;padding:9px 11px;">
           · 남은 장수도 함께 사라져요. 구매 7일 이내 유료 장수는 탈퇴 <b>전에</b> 환불을 요청하세요(약관 제7조).<br>
           · 결제 기록과 동의 기록은 법·개인정보처리방침에 따라 5년 보관돼요.
         </div>
       </div>
       <div style="display:flex;gap:10px;">
         <button onclick="document.getElementById('deleteConfirmModal').remove()"
-          style="flex:1;padding:13px;border-radius:12px;border:1.5px solid #ddd;background:transparent;color:#666;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">
+          style="flex:1;padding:13px;border-radius:12px;border:1.5px solid #ddd;background:transparent;color:#666;font-size:15px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
           취소
         </button>
         <button onclick="executeDeleteAccount()"
-          style="flex:1;padding:13px;border-radius:12px;border:none;background:#C8102E;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">
+          style="flex:1;padding:13px;border-radius:12px;border:none;background:#C8102E;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
           삭제하기
         </button>
       </div>
@@ -976,7 +994,7 @@ window.executeDeleteAccount = async function() {
     const t = await user.getIdTokenResult();
     if(Date.now() - Date.parse(t.authTime) > 4 * 60 * 1000) { await relogin(); return; }   // 서버는 10분까지 허용, 화면은 여유를 두고 4분
   } catch(e) {}
-  showToast('⏳ 계정 삭제 중...', 30000);
+  showToast('계정 삭제 중...', 30000);
   try {
     const cardsSnap = await db.collection('users').doc(uid).collection('cards').get();
     await Promise.allSettled(cardsSnap.docs.filter(d => d.data().image).map(d => storage.ref('users/' + uid + '/cards/' + d.id + '.jpg').delete()));
@@ -1006,19 +1024,19 @@ function renderApp() {
         <div class="user-row">
           <span class="user-name" id="userName"></span>
           <button class="logout-btn" onclick="toggleQR()">내QR</button>
-          <button class="logout-btn" onclick="openAccountModal()">⚙️ 설정</button>
+          <button class="logout-btn" onclick="openAccountModal()">설정</button>
         </div>
       </div>
       <div class="search-wrap">
         <input class="search-input" id="searchInput" placeholder="기억나는 조각을 띄어쓰기로: 인테리어 해운대" oninput="onSearch(this.value)">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon"><span class="ms">search</span></span>
       </div>
       <div id="refineChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"></div>
     </div>
     <div id="movedBanner" style="display:none">
       <div class="add-home-banner">
         <div>
-          <b>📢 카드북 주소가 바뀌었어요</b>
+          <b><span class="ms">campaign</span> 카드북 주소가 바뀌었어요</b>
           예전 아이콘은 지우고 새로 추가해 주세요. 명함은 그대로예요
         </div>
         <button class="add-home-btn" onclick="doAddToHome()">새로 추가</button>
@@ -1028,7 +1046,7 @@ function renderApp() {
     <div id="addHomeBanner" style="display:none">
       <div class="add-home-banner">
         <div>
-          <b>📱 홈화면에 추가하기</b>
+          <b><span class="ms">smartphone</span> 홈화면에 추가하기</b>
           다음부턴 아이콘으로 바로 열 수 있어요
         </div>
         <button class="add-home-btn" onclick="doAddToHome()">추가</button>
@@ -1040,7 +1058,7 @@ function renderApp() {
     <div id="homeView" style="display:none"></div>
     <div id="cardsView">
     <div class="sort-row"><button class="sort-pick" id="sortPickBtn" onclick="openSortMenu()"><span id="sortPickLabel">정렬 · 이름</span><small>바꾸기 ▾</small></button>
-      <button class="sort-pick" style="margin-top:8px;" onclick="openBulkPhoneSave()"><span>📇 폰 연락처로 한꺼번에 저장</span><small>고르기 ▾</small></button></div>
+      <button class="sort-pick" style="margin-top:8px;" onclick="openBulkPhoneSave()"><span><span class="ms">contact_phone</span> 폰 연락처로 한꺼번에 저장</span><small>고르기 ▾</small></button></div>
     <div id="tagBar"></div>
     <div class="count-bar"><span><span class="count-label">CARDS</span> <span class="count-num" id="countNum">0</span></span></div>
     <div class="card-wrap">
@@ -1072,18 +1090,18 @@ window.openMembersModal = async function() {
   if(modal) modal.remove();
   modal = document.createElement('div');
   modal.id = 'membersModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:#f6f8fc;z-index:500;display:flex;flex-direction:column;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:#f6f8fc;z-index:500;display:flex;flex-direction:column;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
-    <div style="padding:18px 20px 14px;border-bottom:1px solid rgba(37,99,235,0.12);display:flex;align-items:center;gap:12px;">
-      <button onclick="document.getElementById('membersModal').remove()" style="border:none;background:none;font-size:22px;cursor:pointer;color:#16305e;">←</button>
+    <div style="padding:18px 20px 14px;border-bottom:1px solid rgba(3,91,254,0.12);display:flex;align-items:center;gap:12px;">
+      <button onclick="document.getElementById('membersModal').remove()" style="border:none;background:none;font-size:22px;cursor:pointer;color:#102C77;">←</button>
       <div style="flex:1;">
-        <div style="font-size:16px;font-weight:800;color:#16305e;">🤝 멤버 명부에서 추가</div>
-        <div style="font-size:11px;color:#64748b;margin-top:2px;">원하는 멤버를 골라 내 카드북에 담으세요</div>
+        <div style="font-size:17px;font-weight:800;color:#102C77;"><span class="ms">handshake</span> 멤버 명부에서 추가</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px;">원하는 멤버를 골라 내 카드북에 담으세요</div>
       </div>
-      ${isAdmin() ? '<button onclick="openMemberPicker()" style="border:none;background:#16305e;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;">+ 등록</button>' : ''}
+      ${isAdmin() ? '<button onclick="openMemberPicker()" style="border:none;background:#102C77;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;">+ 등록</button>' : ''}
     </div>
     <div style="padding:12px 16px;">
-      <input id="memberSearch" oninput="filterMembers(this.value)" placeholder="이름·회사·업종 검색" style="width:100%;box-sizing:border-box;padding:11px 14px;border-radius:11px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;outline:none;font-family:'Noto Sans KR',sans-serif;">
+      <input id="memberSearch" oninput="filterMembers(this.value)" placeholder="이름·회사·업종 검색" style="width:100%;box-sizing:border-box;padding:11px 14px;border-radius:11px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;outline:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
     </div>
     <div id="memberList" style="flex:1;overflow-y:auto;padding:0 16px 24px;">
       <div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px;">불러오는 중...</div>
@@ -1101,7 +1119,7 @@ async function loadMembers() {
     renderChapterUI();
     renderMembers(_cbMembers);
   } catch(e) {
-    document.getElementById('memberList').innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px;">명부를 불러오지 못했어요<br><span style="font-size:11px;color:#64748b;">' + _cbEsc(e.message) + '</span></div>';
+    document.getElementById('memberList').innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px;">명부를 불러오지 못했어요<br><span style="font-size:12px;color:#64748b;">' + _cbEsc(e.message) + '</span></div>';
   }
 }
 
@@ -1109,21 +1127,21 @@ function renderMembers(list) {
   const el = document.getElementById('memberList');
   if(!el) return;
   if(!list.length) {
-    el.innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px;">아직 등록된 멤버가 없어요' + (isAdmin() ? '<br><span style="font-size:11px;">우측 상단 + 등록으로 추가하세요</span>' : '') + '</div>';
+    el.innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px;">아직 등록된 멤버가 없어요' + (isAdmin() ? '<br><span style="font-size:12px;">우측 상단 + 등록으로 추가하세요</span>' : '') + '</div>';
     return;
   }
   const savedIds = new Set(allCards.map(c => c.docId));
   el.innerHTML = list.map(m => {
     const saved = savedIds.has('bni-' + m.docId) || allCards.some(c => c.name === m.name && (!m.phone || !c.phone || (c.phone||'').replace(/[^0-9]/g,'') === (m.phone||'').replace(/[^0-9]/g,'')));
     return `
-      <div style="display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid rgba(37,99,235,0.08);">
-        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#16305e,#2a4d8f);color:#3b76f0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-shrink:0;">${_cbEsc((m.name||'?').charAt(0))}</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid rgba(3,91,254,0.08);">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#102C77,#2a4d8f);color:#3b76f0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex-shrink:0;">${_cbEsc((m.name||'?').charAt(0))}</div>
         <div style="flex:1;min-width:0;">
-          <div style="font-size:14px;font-weight:700;color:#16305e;">${_cbEsc(m.name)} <span style="font-size:11px;color:#64748b;font-weight:500;">${_cbEsc(m.title)}</span></div>
+          <div style="font-size:15px;font-weight:700;color:#102C77;">${_cbEsc(m.name)} <span style="font-size:12px;color:#64748b;font-weight:500;">${_cbEsc(m.title)}</span></div>
           <div style="font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_cbEsc(m.company)} ${m.chapter?('· '+_cbEsc(m.chapter)):''}</div>
         </div>
         <button onclick="saveMemberToMyCards(${_cbJs(m.docId)})" ${saved?'disabled':''}
-          style="flex-shrink:0;padding:8px 13px;border-radius:9px;border:none;font-size:12px;font-weight:700;cursor:${saved?'default':'pointer'};font-family:'Noto Sans KR',sans-serif;background:${saved?'rgba(37,99,235,0.1)':'#2563eb'};color:${saved?'#64748b':'#fff'};">
+          style="flex-shrink:0;padding:8px 13px;border-radius:9px;border:none;font-size:12px;font-weight:700;cursor:${saved?'default':'pointer'};font-family:'Paperlogy','Noto Sans KR',sans-serif;background:${saved?'rgba(3,91,254,0.1)':'#035BFE'};color:${saved?'#64748b':'#fff'};">
           ${saved?'✓ 저장됨':'+ 담기'}
         </button>
       </div>
@@ -1174,23 +1192,23 @@ window.openMemberPicker = function() {
   if(modal) modal.remove();
   modal = document.createElement('div');
   modal.id = 'memberPickModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   const registered = new Set(_cbMembers.map(m => (m.name||'') + '|' + (m.phone||'')));
   const cards = allCards.filter(c => c.name && !registered.has(c.name + '|' + (c.phone||'')));
   const items = cards.map(c => `
-    <label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(37,99,235,0.1);font-size:13px;cursor:pointer;">
+    <label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(3,91,254,0.1);font-size:13px;cursor:pointer;">
       <input type="checkbox" class="mpCheck" value="${_cbEsc(c.docId)}">
       <span><b>${_cbEsc(c.name)}</b> <span style="color:#64748b">${_cbEsc([c.company,c.title].filter(Boolean).join(' · '))}</span></span>
     </label>`).join('');
   modal.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:24px;width:100%;max-width:380px;max-height:88vh;display:flex;flex-direction:column;">
-      <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:4px;">멤버 등록</div>
-      <div style="font-size:11px;color:#64748b;margin-bottom:12px;">카드북에서 고르고 챕터만 지정하세요</div>
-      <input id="mpChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:12px;outline:none;">
+      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;">멤버 등록</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:12px;">카드북에서 고르고 챕터만 지정하세요</div>
+      <input id="mpChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:12px;outline:none;">
       <div style="flex:1;overflow-y:auto;margin-bottom:12px;">${items || '<div style="text-align:center;color:#64748b;font-size:12px;padding:20px 0;">등록 가능한 명함이 없어요</div>'}</div>
-      <button onclick="saveCardsToRoster()" style="width:100%;padding:13px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;">선택한 명함 명부에 등록</button>
+      <button onclick="saveCardsToRoster()" style="width:100%;padding:13px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:8px;">선택한 명함 명부에 등록</button>
       <button onclick="document.getElementById('memberPickModal').remove();openMemberAdmin()" style="width:100%;padding:10px;border-radius:12px;border:none;background:transparent;color:#64748b;font-size:12px;cursor:pointer;">카드북에 없는 멤버 직접 입력</button>
-      <button onclick="document.getElementById('memberPickModal').remove()" style="width:100%;padding:10px;border-radius:12px;border:none;background:#eaf0f9;color:#16305e;font-size:13px;cursor:pointer;">닫기</button>
+      <button onclick="document.getElementById('memberPickModal').remove()" style="width:100%;padding:10px;border-radius:12px;border:none;background:#eaf0f9;color:#102C77;font-size:13px;cursor:pointer;">닫기</button>
     </div>`;
   document.body.appendChild(modal);
 };
@@ -1225,21 +1243,21 @@ window.openMemberAdmin = function() {
   if(modal) modal.remove();
   modal = document.createElement('div');
   modal.id = 'memberAdminModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:24px;width:100%;max-width:380px;max-height:88vh;overflow-y:auto;">
-      <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:4px;">멤버 등록</div>
-      <div style="font-size:11px;color:#64748b;margin-bottom:18px;">비즈홈·디지털 명함이 있는 멤버를 명부에 추가합니다</div>
-      <input id="maName" placeholder="이름 *" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maTitle" placeholder="직함 (예: 대표)" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maCompany" placeholder="회사명" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maIndustry" placeholder="업종 (예: 뷰티, 보험)" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maPhone" placeholder="전화번호" type="tel" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maEmail" placeholder="이메일" type="email" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maUrl" placeholder="비즈홈·디지털 명함 링크 (https://...)" type="url" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:9px;outline:none;">
-      <input id="maChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:12px;outline:none;">
-      <button onclick="saveMemberToRoster()" style="width:100%;padding:13px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;">명부에 등록</button>
-      <button onclick="document.getElementById('memberAdminModal').remove()" style="width:100%;padding:11px;border-radius:12px;border:none;background:transparent;color:#64748b;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">닫기</button>
+      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;">멤버 등록</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:18px;">비즈홈·디지털 명함이 있는 멤버를 명부에 추가합니다</div>
+      <input id="maName" placeholder="이름 *" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maTitle" placeholder="직함 (예: 대표)" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maCompany" placeholder="회사명" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maIndustry" placeholder="업종 (예: 뷰티, 보험)" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maPhone" placeholder="전화번호" type="tel" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maEmail" placeholder="이메일" type="email" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maUrl" placeholder="비즈홈·디지털 명함 링크 (https://...)" type="url" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:9px;outline:none;">
+      <input id="maChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:12px;outline:none;">
+      <button onclick="saveMemberToRoster()" style="width:100%;padding:13px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:8px;">명부에 등록</button>
+      <button onclick="document.getElementById('memberAdminModal').remove()" style="width:100%;padding:11px;border-radius:12px;border:none;background:transparent;color:#64748b;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">닫기</button>
     </div>
   `;
   document.body.appendChild(modal);
@@ -1336,7 +1354,7 @@ function renderCards(cards) {
   if(countEl) countEl.textContent = cards.length;
 
   if(cards.length === 0) {
-    if((window._searchTerms||[]).length) { list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">검색 결과가 없어요</div><div class="empty-desc">단어를 하나 빼거나 짧게 줄여보세요<br>예: "인테리어 해운대" → "인테리어"</div></div>`; return; }
+    if((window._searchTerms||[]).length) { list.innerHTML = `<div class="empty-state"><div class="empty-icon"><span class="ms">search</span></div><div class="empty-title">검색 결과가 없어요</div><div class="empty-desc">단어를 하나 빼거나 짧게 줄여보세요<br>예: "인테리어 해운대" → "인테리어"</div></div>`; return; }
     if(favOnly) { list.innerHTML = `<div class="empty-state"><div class="empty-icon">${ci('star',1)}</div><div class="empty-title">즐겨찾기한 카드가 없어요</div><div class="empty-desc">카드 오른쪽 위의 ☆를 누르면<br>여기에 모여요.</div></div>`; return; }
     list.innerHTML = `<div class="empty-state"><div class="empty-icon">${ci('cards',1)}</div><div class="empty-title">저장된 명함이 없어요</div><div class="empty-desc">명함 페이지에서<br>"명함 저장하기" 버튼을 눌러 추가하세요.</div></div>`;
     return;
@@ -1369,7 +1387,7 @@ function renderCards(cards) {
 
     if(isFav) {
       if(!favHeaderDone) {
-        html += `<div class="alpha-divider">⭐ 즐겨찾기</div>`;
+        html += `<div class="alpha-divider"><span class="ms">star</span> 즐겨찾기</div>`;
         favHeaderDone = true;
       }
     } else if(_upd) {
@@ -1394,7 +1412,7 @@ function renderCards(cards) {
       <div class="card-main">
         <div class="card-avatar">${avatarHtml}</div>
         <div class="card-info">
-          <div class="card-name">${_cbEsc(card.name)||'이름 없음'}${_upd?'<span class="upd-badge">NEW</span>':''}<button class="info-edit-btn" onclick="toggleInfoEdit(this)" aria-label="명함 정보 수정">✏️</button></div>
+          <div class="card-name">${_cbEsc(card.name)||'이름 없음'}${_upd?'<span class="upd-badge">NEW</span>':''}<button class="info-edit-btn" onclick="toggleInfoEdit(this)" aria-label="명함 정보 수정"><span class="ms">edit</span></button></div>
           <div class="info-edit" data-doc="${_cbEsc(card.docId)}">
             <input class="ie-en" value="${_cbEsc(card.nameEn)}" placeholder="영문 이름" maxlength="60">
             <input class="ie-co" value="${_cbEsc(card.company)}" placeholder="소속·회사" maxlength="60">
@@ -1408,28 +1426,28 @@ function renderCards(cards) {
           ${card.nameEn?`<div class="card-name-en">${_cbEsc(card.nameEn)}</div>`:''}
           ${card.company?`<div class="card-company">${_cbEsc(card.company)}</div>`:''}
           ${card.industry?`<div class="card-company" style="opacity:.75">${_cbEsc(card.industry)}</div>`:''}
-          ${card.chapter?`<div class="card-chapter">📍 ${_cbEsc(card.chapter)}</div>`:''}
-          ${card.metPlace?`<div class="card-chapter">🤝 ${_cbEsc(card.metPlace)}</div>`:''}
+          ${card.chapter?`<div class="card-chapter"><span class="ms">location_on</span> ${_cbEsc(card.chapter)}</div>`:''}
+          ${card.metPlace?`<div class="card-chapter"><span class="ms">handshake</span> ${_cbEsc(card.metPlace)}</div>`:''}
           ${bniHtml}
           ${cbxCardChips(card)}
         </div>
         <button class="fav-btn${card.favorite?' on':''}" onclick="toggleFavorite(${_cbJs(card.docId)})" aria-label="${card.favorite?'즐겨찾기 해제':'즐겨찾기 추가'}" aria-pressed="${card.favorite?'true':'false'}">${card.favorite?'★':'☆'}</button>
       </div>
-      ${(window._searchTerms||[]).length ? (() => { const sn = _matchSnippet(card, window._searchTerms); return sn ? `<div style="font-size:11px;color:var(--muted);line-height:1.5;padding:6px 0 0;border-top:1px dashed var(--border);margin-top:8px">🔎 ${sn}</div>` : ''; })() : ''}
+      ${(window._searchTerms||[]).length ? (() => { const sn = _matchSnippet(card, window._searchTerms); return sn ? `<div style="font-size:12px;color:var(--muted);line-height:1.5;padding:6px 0 0;border-top:1px dashed var(--border);margin-top:8px"><span class="ms">search</span> ${sn}</div>` : ''; })() : ''}
       ${_upd?`<div class="upd-banner">
-        <div class="upd-banner-txt">📣 ${_cbEsc(_upd.notice)||'명함이 업데이트됐어요!'}<span class="upd-date">${_cbEsc((_upd.updatedAt||'').slice(0,10))}</span></div>
+        <div class="upd-banner-txt"><span class="ms">campaign</span> ${_cbEsc(_upd.notice)||'명함이 업데이트됐어요!'}<span class="upd-date">${_cbEsc((_upd.updatedAt||'').slice(0,10))}</span></div>
         <button class="upd-ok" onclick="ackCardUpdate(${_cbJs(card.docId)},${_cbJs(_upd.updatedAt)})">확인</button>
       </div>`:''}
       <div class="card-actions">
         ${card._mandu?`<a href="${CB_MANDU_BASE}${encodeURIComponent(card._mandu)}" target="_blank" rel="noopener" class="act-btn act-mandu">🥟 만두로 연락하기</a>`:''}
-        ${card.phone?`<a href="${_cbEsc(safeUrl('tel:' + String(card.phone).replace(/[^0-9+#*,;-]/g,'')))}" class="act-btn act-call" onclick="updateLastContact(${_cbJs(card.docId)})">📞 전화하기</a>`:''}
-        ${card.phone?`<button class="act-btn act-vcf" onclick="saveToPhoneContacts(${_cbJs(card.docId)})">📇 연락처 저장</button>`:''}
-        ${card.url?`<a href="${_cbEsc(safeUrl(card.url))}" target="_blank" rel="noopener" class="act-btn act-view">🔗 비즈홈</a>`:''}
-        ${card.image?`<a href="${_cbEsc(safeUrl(card.image))}" target="_blank" rel="noopener" class="act-btn act-view">🖼️ 명함</a>`:''}
-        <button class="act-btn act-intro" onclick="openIntro(${_cbJs(card.docId)})">🤝 소개하기</button>
-        <button class="act-btn act-follow" onclick="openFollow(${_cbJs(card.docId)})">⏰ 다시 연락</button>
+        ${card.phone?`<a href="${_cbEsc(safeUrl('tel:' + String(card.phone).replace(/[^0-9+#*,;-]/g,'')))}" class="act-btn act-call" onclick="updateLastContact(${_cbJs(card.docId)})"><span class="ms">call</span> 전화하기</a>`:''}
+        ${card.phone?`<button class="act-btn act-vcf" onclick="saveToPhoneContacts(${_cbJs(card.docId)})"><span class="ms">contact_phone</span> 연락처 저장</button>`:''}
+        ${card.url?`<a href="${_cbEsc(safeUrl(card.url))}" target="_blank" rel="noopener" class="act-btn act-view"><span class="ms">link</span> 비즈홈</a>`:''}
+        ${card.image?`<a href="${_cbEsc(safeUrl(card.image))}" target="_blank" rel="noopener" class="act-btn act-view"><span class="ms">image</span> 명함</a>`:''}
+        <button class="act-btn act-intro" onclick="openIntro(${_cbJs(card.docId)})"><span class="ms">handshake</span> 소개하기</button>
+        <button class="act-btn act-follow" onclick="openFollow(${_cbJs(card.docId)})"><span class="ms">alarm</span> 다시 연락</button>
         <button class="act-btn act-share" data-doc-id="${_cbEsc(card.docId)}" onclick="shareCardById(this.dataset.docId)">${ci('share')} 전달하기</button>
-        <button class="act-btn act-del" data-doc-id="${_cbEsc(card.docId)}" onclick="deleteCard(this.dataset.docId)">🗑️ 삭제하기</button>
+        <button class="act-btn act-del" data-doc-id="${_cbEsc(card.docId)}" onclick="deleteCard(this.dataset.docId)"><span class="ms">delete</span> 삭제하기</button>
       </div>
       ${cbxIntroHtml(card)}
       <button class="crm-toggle" onclick="toggleCRM(this)">
@@ -1778,15 +1796,15 @@ window.openBannerStats = async function() {
       return { name: CB_BANNERS[id], total, people: qs.size };
     }));
     const modal = document.createElement('div');
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Noto Sans KR",sans-serif;';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
     modal.innerHTML = '<div style="background:#fff;border-radius:20px;padding:24px 20px;width:100%;max-width:360px;">'
-      + '<div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:4px;">📊 배너 클릭 통계</div>'
-      + '<div style="font-size:11px;color:#64748b;margin-bottom:14px;">집계 시작 이후 · 로그인한 사용자 기준</div>'
-      + '<table style="width:100%;border-collapse:collapse;font-size:13px;color:#16305e;">'
-      + '<tr style="color:#64748b;font-size:11px;"><td></td><td style="text-align:right;padding:4px 0;">총 클릭</td><td style="text-align:right;">누른 사람</td></tr>'
+      + '<div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;"><span class="ms">bar_chart</span> 배너 클릭 통계</div>'
+      + '<div style="font-size:12px;color:#64748b;margin-bottom:14px;">집계 시작 이후 · 로그인한 사용자 기준</div>'
+      + '<table style="width:100%;border-collapse:collapse;font-size:13px;color:#102C77;">'
+      + '<tr style="color:#64748b;font-size:12px;"><td></td><td style="text-align:right;padding:4px 0;">총 클릭</td><td style="text-align:right;">누른 사람</td></tr>'
       + rows.map(r => '<tr style="border-top:1px solid #e5ebf7;"><td style="padding:10px 0;font-weight:700;">' + r.name + '</td><td style="text-align:right;">' + r.total + '회</td><td style="text-align:right;">' + r.people + '명</td></tr>').join('')
       + '</table>'
-      + '<button onclick="this.closest(\'div[style*=fixed]\').remove()" style="width:100%;margin-top:16px;padding:12px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">닫기</button></div>';
+      + '<button onclick="this.closest(\'div[style*=fixed]\').remove()" style="width:100%;margin-top:16px;padding:12px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">닫기</button></div>';
     modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
     document.body.appendChild(modal);
   } catch(e) { showToast('❌ 통계를 불러오지 못했어요'); }
@@ -1853,17 +1871,17 @@ function renderHome() {
 
   el.innerHTML = `
     <div class="home-hero">
-      <div class="home-hero-label">MY NETWORK</div>
+      <div class="home-hero-label">내 명함 네트워크</div>
       <div class="home-hero-stats">
         <div class="home-stat" onclick="showView('cards')" style="cursor:pointer"><div class="home-stat-num">${allCards.length}</div><div class="home-stat-label">명함</div></div>
         ${cbxHomeStats()}
       </div>
-      <button class="home-hero-btn" onclick="${myDicaUrl ? 'showMyQR()' : 'goMyCard()'}">${myDicaUrl ? ci('qr') + ' 내 명함 QR 보여주기' : '✨ 내 디지털 명함 만들기 · 등록'}</button>
+      <button class="home-hero-btn" onclick="${myDicaUrl ? 'showMyQR()' : 'goMyCard()'}">${myDicaUrl ? ci('qr') + ' 내 명함 QR 보여주기' : '<span class="ms">auto_awesome</span> 내 디지털 명함 만들기 · 등록'}</button>
     </div>
     ${cbxHomeFollow()}
     ${!myDicaUrl ? `    <div class="home-ac">
       <a class="home-ac-main" href="https://jinjjabg-hub.github.io/autocard/" target="_blank" rel="noopener" onclick="trackBanner('dica')">
-        <span class="home-ac-ico">✨</span>
+        <span class="home-ac-ico"><span class="ms">auto_awesome</span></span>
         <span class="home-ac-txt"><b>${myDicaUrl ? '디지털 명함 만들기' : '내 디지털 명함 만들기'}</b><small>무료로 시작 · 1분 완성 · 받은 사람은 카드북에 저장</small></span>
       </a>
       <button type="button" class="home-ac-share" onclick="shareAutocard()">${ci('refer')}<span>추천</span></button>
@@ -1881,11 +1899,11 @@ function renderHome() {
     </a>
     ${cbxHomeGroups()}
     <div class="home-section">
-      <div class="home-sec-title">🕘 최근 사용한 명함</div>
+      <div class="home-sec-title">최근 사용한 명함</div>
       ${usedHtml}
     </div>
     <div class="home-section">
-      <div class="home-sec-title">🆕 최근 추가한 명함</div>
+      <div class="home-sec-title">최근 추가한 명함</div>
       ${addedHtml}
     </div>
     <div style="height:90px"></div>
@@ -1948,7 +1966,7 @@ function renderRefineChips(cards, terms) {
     .sort((a,b) => b[1]-a[1] || a[0].length-b[0].length)
     .filter(([t],i,arr) => !arr.slice(0,i).some(([u]) => t.startsWith(u) || u.startsWith(t)))  // 해운대/해운대구 같은 중복 제거
     .slice(0, 8);
-  box.innerHTML = chips.length ? `<span style="font-size:10px;color:var(--muted);margin-right:2px">좁히기</span>` +
+  box.innerHTML = chips.length ? `<span style="font-size:12px;color:var(--muted);margin-right:2px">좁히기</span>` +
     chips.map(([t,n]) => `<button class="tab" style="padding:4px 10px" data-t="${_cbEsc(t)}" onclick="refineSearch(this.dataset.t)">${_cbEsc(t)} <span style="opacity:.6">${n}</span></button>`).join('') : '';
 }
 window.refineSearch = function(word) {
@@ -2037,10 +2055,10 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:11px;color:#16305e;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
-        <p style="font-size:11px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   } else if(isIOS && !isSafari) {
     // iOS 크롬 등
@@ -2051,17 +2069,17 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:11px;color:#16305e;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
-        <p style="font-size:11px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   } else if(_deferredInstall) {
     // 안드로이드 — 네이티브 설치
     stepsEl.innerHTML = `
       <div class="install-step"><div class="install-step-num">✓</div><div class="install-step-text">버튼 하나로 바로 설치돼요!</div></div>
     `;
-    mainBtn.textContent = '📲 지금 바로 설치하기';
+    mainBtn.textContent = '지금 바로 설치하기';
     mainBtn.onclick = doInstall;
   } else {
     // 기타 — 브라우저 메뉴 안내
@@ -2071,10 +2089,10 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:11px;color:#16305e;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
-        <p style="font-size:11px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   }
 
@@ -2100,23 +2118,23 @@ let _dicaCardData = null;
 
 function _showKakaoInChrome() {
   const overlay = document.createElement('div');
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans KR',sans-serif;";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:flex-end;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;";
   overlay.innerHTML = `
-    <div style="background:#0b1c3d;border-radius:24px 24px 0 0;padding:28px 24px 44px;width:100%;max-width:430px;border-top:1px solid rgba(254,229,0,0.3);">
+    <div style="background:#102C77;border-radius:24px 24px 0 0;padding:28px 24px 44px;width:100%;max-width:430px;border-top:1px solid rgba(254,229,0,0.3);">
       <div style="text-align:center;margin-bottom:20px;">
-        <div style="font-size:32px;margin-bottom:8px;">⚠️</div>
-        <div style="font-size:16px;font-weight:800;color:#FEE500;margin-bottom:6px;">카카오톡에서는 저장이 안돼요</div>
+        <div style="font-size:32px;margin-bottom:8px;"><span class="ms">warning</span></div>
+        <div style="font-size:17px;font-weight:800;color:#FEE500;margin-bottom:6px;">카카오톡에서는 저장이 안돼요</div>
         <div style="font-size:13px;color:rgba(240,232,216,0.6);line-height:1.7;">크롬 브라우저에서 열어주세요</div>
       </div>
       <div style="background:rgba(254,229,0,0.08);border:1px solid rgba(254,229,0,0.2);border-radius:14px;padding:16px;margin-bottom:20px;">
-        <div style="font-size:12px;font-weight:700;color:#FEE500;margin-bottom:10px;">📌 방법</div>
+        <div style="font-size:12px;font-weight:700;color:#FEE500;margin-bottom:10px;"><span class="ms">push_pin</span> 방법</div>
         <div style="font-size:13px;color:rgba(240,232,216,0.85);line-height:2.1;">
           1️⃣ 우측 하단 <b style="color:#fff">···</b> 탭<br>
           2️⃣ <b style="color:#fff">다른 브라우저로 열기</b> 선택<br>
           3️⃣ <b style="color:#fff">Chrome</b> 선택 → 명함 저장
         </div>
       </div>
-      <button onclick="this.closest('body > div').remove()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#FEE500;color:#3c1e1e;font-weight:700;font-size:14px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">확인</button>
+      <button onclick="this.closest('body > div').remove()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#FEE500;color:#3c1e1e;font-weight:700;font-size:15px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">확인</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -2166,13 +2184,13 @@ function _showDuplicateConfirm(name) {
     modal.innerHTML = `
       <div style="background:#f6f8fc;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;text-align:center;">
         <div style="margin-bottom:12px;line-height:0">${ci('cards',1,'ci-lg')}</div>
-        <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:8px;">이미 저장된 명함이에요</div>
+        <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:8px;">이미 저장된 명함이에요</div>
         <div style="font-size:13px;color:#5b7bb0;margin-bottom:24px;line-height:1.7;">${_cbEsc(name)}님 명함이 카드북에 있어요.<br>최신 정보로 업데이트할까요?</div>
         <div style="display:flex;gap:10px;">
           <button data-dup="0" 
-            style="flex:1;padding:13px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:transparent;color:#5b7bb0;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">취소</button>
+            style="flex:1;padding:13px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:transparent;color:#5b7bb0;font-size:15px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">취소</button>
           <button data-dup="1"
-            style="flex:1;padding:13px;border-radius:12px;border:none;background:#16305e;color:#f6f8fc;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">업데이트</button>
+            style="flex:1;padding:13px;border-radius:12px;border:none;background:#102C77;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">업데이트</button>
         </div>
       </div>
     `;
@@ -2347,10 +2365,10 @@ function showInstallGuide() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:20px';
   overlay.innerHTML = `
     <div style="background:#f6f8fc;border-radius:20px;padding:28px 24px;width:100%;max-width:390px;text-align:center">
-      <div style="font-size:36px;margin-bottom:12px">📱</div>
-      <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:10px">홈화면에 추가하기</div>
-      <div style="font-size:14px;color:#3b4a63;line-height:1.7;margin-bottom:20px">${msg}</div>
-      <button onclick="this.closest('body > div').remove()" style="background:#16305e;color:#f6f8fc;border:none;border-radius:12px;padding:13px 32px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">확인</button>
+      <div style="font-size:36px;margin-bottom:12px"><span class="ms">smartphone</span></div>
+      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:10px">홈화면에 추가하기</div>
+      <div style="font-size:15px;color:#3b4a63;line-height:1.7;margin-bottom:20px">${msg}</div>
+      <button onclick="this.closest('body > div').remove()" style="background:#102C77;color:#f6f8fc;border:none;border-radius:12px;padding:13px 32px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif">확인</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -2396,7 +2414,7 @@ window.shareCard = async function(url, name, docId) {
     navigator.clipboard.writeText(shareUrl).then(() => {
       const toast = document.createElement('div');
       toast.textContent = '링크가 복사되었어요!';
-      toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#16305e;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:9999;font-family:Noto Sans KR,sans-serif;';
+      toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#102C77;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:9999;font-family:Paperlogy,Noto Sans KR,sans-serif;';
       document.body.appendChild(toast);
       setTimeout(() => toast.remove(), 2000);
     });
@@ -2453,13 +2471,13 @@ function _contactSteps(fileName) {
   const f = _cbEsc(fileName);
   const m = document.createElement('div');
   m.id = 'contactSteps';
-  m.style.cssText = "position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans KR',sans-serif;";
+  m.style.cssText = "position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;";
   m.innerHTML = '<div style="background:#fff;color:#222;width:100%;max-width:430px;border-radius:20px 20px 0 0;padding:24px 22px 32px;text-align:left;">'
-    + '<div style="font-size:17px;font-weight:800;margin-bottom:14px;">📞 연락처 저장 2단계</div>'
-    + '<div style="font-size:15px;line-height:1.9;"><b>①</b> <b style="color:#16305e;">' + f + '</b> 를 누르세요<br>'
+    + '<div style="font-size:17px;font-weight:800;margin-bottom:14px;"><span class="ms">call</span> 연락처 저장 2단계</div>'
+    + '<div style="font-size:15px;line-height:1.9;"><b>①</b> <b style="color:#102C77;">' + f + '</b> 를 누르세요<br>'
     + '<span style="font-size:13px;color:#777;line-height:1.7;display:block;margin:2px 0 6px 22px;">"다시 다운로드?" 창이 뜨면 → 창 안의 파란 글씨 파일명<br>창이 안 뜨면 → 화면 위·아래 알림의 파일명</span>'
-    + '<b>②</b> 연락처 앱이 열리면 <b style="color:#16305e;">[저장]</b></div>'
-    + '<button style="margin-top:18px;width:100%;padding:13px;border:none;border-radius:12px;background:#16305e;color:#fff;font-size:15px;font-weight:700;">확인</button></div>';
+    + '<b>②</b> 연락처 앱이 열리면 <b style="color:#102C77;">[저장]</b></div>'
+    + '<button style="margin-top:18px;width:100%;padding:13px;border:none;border-radius:12px;background:#102C77;color:#fff;font-size:15px;font-weight:700;">확인</button></div>';
   m.onclick = e => { if(e.target === m || e.target.tagName === 'BUTTON') m.remove(); };
   document.body.appendChild(m);
 }
@@ -2478,20 +2496,20 @@ window.openBulkPhoneSave = function() {
   const chapters = [...new Set(withPhone.map(c => c.chapter).filter(Boolean))];
   const m = document.createElement('div');
   m.id = 'bulkPhoneModal';
-  m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Noto Sans KR",sans-serif;';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   m.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:22px;width:100%;max-width:380px;max-height:88vh;display:flex;flex-direction:column;">
-      <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:4px;">📇 폰 연락처로 한꺼번에 저장</div>
-      <div style="font-size:11px;color:#64748b;margin-bottom:10px;">고른 명함이 파일 하나로 묶여요. 파일을 열면 연락처 앱이 한 번에 추가해요</div>
-      <select id="bpChapter" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.18);font-size:13px;margin-bottom:8px;">
+      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;"><span class="ms">contact_phone</span> 폰 연락처로 한꺼번에 저장</div>
+      <div style="font-size:12px;color:#64748b;margin-bottom:10px;">고른 명함이 파일 하나로 묶여요. 파일을 열면 연락처 앱이 한 번에 추가해요</div>
+      <select id="bpChapter" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:8px;">
         <option value="">전체 (${withPhone.length}명)</option>
         ${chapters.map(ch => `<option value="${_cbEsc(ch)}">${_cbEsc(ch)} (${withPhone.filter(c => c.chapter === ch).length}명)</option>`).join('')}
       </select>
       <label style="font-size:12px;color:#334155;margin-bottom:4px;display:flex;gap:6px;align-items:center;"><input type="checkbox" id="bpAll" checked> 전체 선택</label>
       <label style="font-size:12px;color:#334155;margin-bottom:8px;display:flex;gap:6px;align-items:center;"><input type="checkbox" id="bpPrefix"> 이름 앞에 챕터 붙이기 (폰에서 챕터명으로 검색)</label>
-      <div id="bpList" style="flex:1;overflow-y:auto;margin-bottom:12px;border-top:1px solid rgba(37,99,235,0.1);"></div>
-      <button id="bpGo" style="width:100%;padding:13px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;"></button>
-      <button id="bpClose" style="width:100%;padding:10px;border-radius:12px;border:none;background:#eaf0f9;color:#16305e;font-size:13px;cursor:pointer;">닫기</button>
+      <div id="bpList" style="flex:1;overflow-y:auto;margin-bottom:12px;border-top:1px solid rgba(3,91,254,0.1);"></div>
+      <button id="bpGo" style="width:100%;padding:13px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;"></button>
+      <button id="bpClose" style="width:100%;padding:10px;border-radius:12px;border:none;background:#eaf0f9;color:#102C77;font-size:13px;cursor:pointer;">닫기</button>
     </div>`;
   document.body.appendChild(m);
   const list = m.querySelector('#bpList'), go = m.querySelector('#bpGo');
@@ -2500,7 +2518,7 @@ window.openBulkPhoneSave = function() {
   const render = () => {
     const ch = m.querySelector('#bpChapter').value;
     list.innerHTML = withPhone.filter(c => !ch || c.chapter === ch).map(c => `
-      <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(37,99,235,0.08);font-size:13px;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(3,91,254,0.08);font-size:13px;cursor:pointer;">
         <input type="checkbox" class="bpCheck" value="${_cbEsc(c.docId)}" checked>
         <span><b>${_cbEsc(c.name)}</b> <span style="color:#64748b">${_cbEsc([c.company,c.title].filter(Boolean).join(' · '))}</span></span>
       </label>`).join('');
@@ -2537,18 +2555,18 @@ function askPhoneSave(docIds) {
     modal.id = 'phoneAskModal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;';
     modal.innerHTML = `
-      <div style="background:#f6f8fc;border-radius:20px 20px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;text-align:center;font-family:'Noto Sans KR',sans-serif;">
-        <div style="font-size:32px;margin-bottom:8px;">📱</div>
-        <div style="font-size:16px;font-weight:800;color:#16305e;margin-bottom:8px;">${who}을 폰 연락처에도 저장할까요?</div>
-        <div style="font-size:12.5px;color:#5b7bb0;line-height:1.7;margin-bottom:18px;">전화 올 때 이름이 뜨고,<br>카톡 <b>자동 친구 추가</b>가 켜져 있으면 카톡 친구에도 바로 떠요</div>
-        <button data-pa="save" style="width:100%;padding:14px;border-radius:12px;border:none;background:#16305e;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;">📇 폰 연락처에 저장</button>
-        <button data-pa="later" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:transparent;color:#5b7bb0;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">다음에</button>
-        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11.5px;">
+      <div style="background:#f6f8fc;border-radius:20px 20px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;text-align:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
+        <div style="font-size:32px;margin-bottom:8px;"><span class="ms">smartphone</span></div>
+        <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:8px;">${who}을 폰 연락처에도 저장할까요?</div>
+        <div style="font-size:12px;color:#5b7bb0;line-height:1.7;margin-bottom:18px;">전화 올 때 이름이 뜨고,<br>카톡 <b>자동 친구 추가</b>가 켜져 있으면 카톡 친구에도 바로 떠요</div>
+        <button data-pa="save" style="width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;"><span class="ms">contact_phone</span> 폰 연락처에 저장</button>
+        <button data-pa="later" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:transparent;color:#5b7bb0;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;">다음에</button>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;">
           <a data-pa="howto" style="color:#5b7bb0;text-decoration:underline;cursor:pointer;">카톡 자동 친구 추가 켜는 법</a>
-          <a data-pa="never" style="color:#94a3b8;text-decoration:underline;cursor:pointer;">다시 묻지 않기</a>
+          <a data-pa="never" style="color:#64748b;text-decoration:underline;cursor:pointer;">다시 묻지 않기</a>
         </div>
         <div data-pa-howto style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:#fff;text-align:left;font-size:12px;color:#334155;line-height:1.8;">
-          카카오톡 → 오른쪽 위 <b>⚙️ 설정</b> → <b>친구</b> → <b>자동 친구 추가</b> 켜기<br>
+          카카오톡 → 오른쪽 위 <b><span class="ms">settings</span> 설정</b> → <b>친구</b> → <b>자동 친구 추가</b> 켜기<br>
           <span style="color:#64748b">상대가 카톡에 같은 번호로 가입돼 있어야 친구로 떠요. 이미 켜져 있으면 그대로 두면 돼요.</span>
         </div>
       </div>`;
@@ -2660,40 +2678,40 @@ function showDicaRegisterModal() {
   const modal = document.createElement('div');
   modal.id = 'dicaRegisterModal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;display:flex;align-items:flex-end;justify-content:center;';
-  const inp = 'width:100%;box-sizing:border-box;background:#fff;border:1.5px solid rgba(37,99,235,0.25);border-radius:12px;padding:12px 14px;font-size:14px;color:#16305e;font-family:\'Noto Sans KR\',sans-serif;outline:none;margin-bottom:8px;';
+  const inp = 'width:100%;box-sizing:border-box;background:#fff;border:1.5px solid rgba(3,91,254,0.25);border-radius:12px;padding:12px 14px;font-size:15px;color:#102C77;font-family:\'Paperlogy\',\'Noto Sans KR\',sans-serif;outline:none;margin-bottom:8px;';
   const lab = 'display:block;font-size:12px;font-weight:700;color:#5b7bb0;margin:2px 0 4px;';
-  const chip = (k, txt) => `<button type="button" class="cb-has" data-k="${k}" onclick="cbPickHas('${k}')" style="flex:1;padding:11px 4px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">${txt}</button>`;
+  const chip = (k, txt) => `<button type="button" class="cb-has" data-k="${k}" onclick="cbPickHas('${k}')" style="flex:1;padding:11px 4px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">${txt}</button>`;
   const chips = (!myCards.bizhome ? chip('bizhome', '비즈홈 있어요') : '') + (!myCards.autocard ? chip('autocard', '오토명함 있어요') : '') + (!myDicaUrl ? chip('none', '아직 없어요') : '');
   const p = cbProfile, nm = p.name && !/@/.test(p.name) && p.name !== '사용자' ? p.name : (currentUser?.displayName || '');
   modal.innerHTML = `
     <div style="background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;max-height:92vh;overflow-y:auto;padding:24px 22px 36px;box-sizing:border-box;">
       <div style="text-align:center;margin-bottom:16px;">
-        <div style="font-size:36px;margin-bottom:6px;">👋</div>
-        <div style="font-family:'Nanum Gothic',sans-serif;font-size:18px;font-weight:800;color:#16305e;margin-bottom:6px;">본인 등록</div>
+        <div style="font-size:36px;margin-bottom:6px;"><span class="ms">waving_hand</span></div>
+        <div style="font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:17px;font-weight:800;color:#102C77;margin-bottom:6px;">본인 등록</div>
         <div style="font-size:13px;color:#5b7bb0;line-height:1.6;">내 정보와 명함을 등록하면<br>QR·명함 공유가 바로 켜져요.</div>
       </div>
-      <label style="display:block;margin-bottom:12px;padding:13px;border-radius:12px;border:1.5px dashed rgba(37,99,235,0.45);background:#fff;text-align:center;cursor:pointer;">
+      <label style="display:block;margin-bottom:12px;padding:13px;border-radius:12px;border:1.5px dashed rgba(3,91,254,0.45);background:#fff;text-align:center;cursor:pointer;">
         <input id="pfScanFile" type="file" accept="image/*" style="display:none" onchange="cbScanMyCard(this)">
-        <div id="pfScanTxt" style="font-size:14px;font-weight:800;color:#2563eb;">${ci('scan')} 내 명함 사진으로 채우기</div>
-        <div style="font-size:11px;color:#8aa0c6;margin-top:3px;">종이 명함을 찍으면 아래 칸을 자동으로 채워요 · 사진은 저장하지 않아요</div>
+        <div id="pfScanTxt" style="font-size:15px;font-weight:800;color:#035BFE;">${ci('scan')} 내 명함 사진으로 채우기</div>
+        <div style="font-size:12px;color:#8aa0c6;margin-top:3px;">종이 명함을 찍으면 아래 칸을 자동으로 채워요 · 사진은 저장하지 않아요</div>
       </label>
       <label style="${lab}">이름 *</label><input id="pfName" maxlength="20" value="${cbEsc(nm)}" placeholder="홍길동" autocomplete="name" style="${inp}">
       <label style="${lab}">회사</label><input id="pfCompany" maxlength="25" value="${cbEsc(p.company)}" placeholder="회사·상호" autocomplete="organization" style="${inp}">
       <label style="${lab}">직함</label><input id="pfTitle" maxlength="25" value="${cbEsc(p.title)}" placeholder="대표" autocomplete="organization-title" style="${inp}">
       <label style="${lab}">휴대폰</label><input id="pfPhone" type="tel" inputmode="tel" maxlength="20" value="${cbEsc(p.phone)}" placeholder="010-0000-0000" autocomplete="tel" style="${inp}">
-      ${chips ? `<div style="font-size:14px;font-weight:800;color:#16305e;margin:14px 0 8px;">${myDicaUrl ? '다른 명함도 등록할까요?' : '내 명함이 있나요?'}</div>
+      ${chips ? `<div style="font-size:15px;font-weight:800;color:#102C77;margin:14px 0 8px;">${myDicaUrl ? '다른 명함도 등록할까요?' : '내 명함이 있나요?'}</div>
       <div style="display:flex;gap:6px;margin-bottom:10px;">${chips}</div>` : ''}
       <div id="pfUrlBox" style="display:none;">
         <input id="dicaUrlInput" type="url" placeholder="명함 주소(https://...)를 붙여넣어 주세요" style="${inp}">
-        <a id="pfSaveBtnLink" href="#" onclick="event.preventDefault();cbOpenSaveButton(true)" style="display:none;font-size:12px;color:#2563eb;text-decoration:underline;margin:-2px 0 10px 2px;">직접 만든 비즈홈인가요? 방문자용 '카드북에 저장' 버튼 달기 →</a>
+        <a id="pfSaveBtnLink" href="#" onclick="event.preventDefault();cbOpenSaveButton(true)" style="display:none;font-size:12px;color:#035BFE;text-decoration:underline;margin:-2px 0 10px 2px;">직접 만든 비즈홈인가요? 방문자용 '카드북에 저장' 버튼 달기 →</a>
       </div>
-      <div id="pfFreeBox" style="display:none;margin:4px 0 10px;padding:14px;border-radius:14px;background:#fff;border:1.5px dashed rgba(37,99,235,0.35);text-align:center;">
-        <div style="font-size:14px;font-weight:800;color:#16305e;margin-bottom:4px;">무료 명함 만들래요?</div>
+      <div id="pfFreeBox" style="display:none;margin:4px 0 10px;padding:14px;border-radius:14px;background:#fff;border:1.5px dashed rgba(3,91,254,0.35);text-align:center;">
+        <div style="font-size:15px;font-weight:800;color:#102C77;margin-bottom:4px;">무료 명함 만들래요?</div>
         <div style="font-size:12px;color:#5b7bb0;line-height:1.6;margin-bottom:10px;">위에 적은 정보로 채워서 시작해요 · 1분이면 완성<br>만들면 여기 내 명함으로 자동 등록돼요</div>
-        <button type="button" onclick="cbGoFreeCard()" style="width:100%;background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">✨ 무료 명함 만들기</button>
+        <button type="button" onclick="cbGoFreeCard()" style="width:100%;background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">auto_awesome</span> 무료 명함 만들기</button>
       </div>
-      <button onclick="saveDicaUrl()" style="width:100%;background:#16305e;color:#f6f8fc;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin:6px 0 8px;">저장하기</button>
-      <button onclick="skipDicaRegister()" style="width:100%;background:none;border:none;color:#a0a0a0;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;padding:8px;">나중에 하기</button>
+      <button onclick="saveDicaUrl()" style="width:100%;background:#102C77;color:#f6f8fc;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin:6px 0 8px;">저장하기</button>
+      <button onclick="skipDicaRegister()" style="width:100%;background:none;border:none;color:#a0a0a0;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;padding:8px;">나중에 하기</button>
     </div>
   `;
   document.body.appendChild(modal);
@@ -2702,7 +2720,7 @@ function showDicaRegisterModal() {
 
 window.cbPickHas = function(k) {
   cbHasCard = k;
-  document.querySelectorAll('.cb-has').forEach(b => { const on = b.dataset.k === k; b.style.background = on ? '#16305e' : '#fff'; b.style.color = on ? '#fff' : '#16305e'; });
+  document.querySelectorAll('.cb-has').forEach(b => { const on = b.dataset.k === k; b.style.background = on ? '#102C77' : '#fff'; b.style.color = on ? '#fff' : '#102C77'; });
   document.getElementById('pfUrlBox').style.display = k === 'bizhome' || k === 'autocard' ? 'block' : 'none';
   document.getElementById('pfFreeBox').style.display = k === 'none' ? 'block' : 'none';
   const sbl = document.getElementById('pfSaveBtnLink'); if(sbl) sbl.style.display = k === 'bizhome' ? 'inline-block' : 'none';
@@ -2715,7 +2733,7 @@ window.cbScanMyCard = async function(input) {
   const f = input.files && input.files[0]; input.value = '';
   if(!f) return;
   const txt = document.getElementById('pfScanTxt'), orig = txt ? txt.innerHTML : '';
-  if(txt) txt.textContent = '⏳ 명함 읽는 중… (5~10초)';
+  if(txt) txt.textContent = '명함 읽는 중… (5~10초)';
   try {
     const img = await new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
     const sc = Math.min(1, 1568 / Math.max(img.width, img.height));   // Claude가 읽는 최대 크기 — 이보다 작게 줄이면 작은 글씨가 뭉개짐
@@ -2726,7 +2744,7 @@ window.cbScanMyCard = async function(input) {
       body: JSON.stringify({ image: jpeg, mediaType: 'image/jpeg', hash: await _sha256(jpeg), idToken: await currentUser.getIdToken() }) });
     const r = await res.json();
     if(!res.ok) throw new Error(r.error || '읽기 실패');
-    const put = (id, v) => { const el = document.getElementById(id); if(el && v) { el.value = v; el.style.borderColor = '#2563eb'; } };
+    const put = (id, v) => { const el = document.getElementById(id); if(el && v) { el.value = v; el.style.borderColor = '#035BFE'; } };
     put('pfName', r.name); put('pfCompany', r.company); put('pfTitle', r.title); put('pfPhone', r.phone);
     const n = [r.name, r.company, r.title, r.phone].filter(Boolean).length;
     showToast(n ? `✅ ${n}칸을 채웠어요 · 맞는지 확인해주세요` : '😅 글자를 못 읽었어요 · 밝은 곳에서 다시 찍거나 직접 입력해주세요');
@@ -2807,7 +2825,7 @@ function generateMyQR() {
 function _drawQR(canvas, url, size) {
   QRCode.toCanvas(canvas, url, {
     width: size || 80, margin: 1,
-    color: { dark: '#16305e', light: '#f6f8fc' }
+    color: { dark: '#102C77', light: '#f6f8fc' }
   }, err => { if(err) console.error('QR 오류', err); });
 }
 
@@ -2823,12 +2841,12 @@ window.showMyQR = function() {
   sheet.onclick = e => { if(e.target === sheet) sheet.remove(); };
   sheet.innerHTML = `
     <div class="mycard-sheet-box" style="text-align:center;">
-      <div style="font-size:15px;font-weight:800;color:#16305e;margin-bottom:4px;">내 명함 QR</div>
+      <div style="font-size:15px;font-weight:800;color:#102C77;margin-bottom:4px;">내 명함 QR</div>
       <div style="font-size:12px;color:#5b7bb0;margin-bottom:14px;">상대방 폰 카메라로 찍으면 내 명함이 열려요</div>
       <canvas id="myQRBig" width="240" height="240" style="border-radius:12px;background:#f6f8fc;"></canvas>
       <div style="height:14px"></div>
-      <button class="mycard-sheet-btn" style="background:#16305e;color:#fff;" onclick="shareMyQRLink()">📤 내 명함 링크 보내기</button>
-      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#16305e;" onclick="window.open(myDicaUrl,'_blank')">🔗 내 명함 열기</button>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="shareMyQRLink()"><span class="ms">ios_share</span> 내 명함 링크 보내기</button>
+      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="window.open(myDicaUrl,'_blank')"><span class="ms">link</span> 내 명함 열기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('myQRSheet').remove()">닫기</button>
     </div>`;
   document.body.appendChild(sheet);
@@ -2875,11 +2893,11 @@ window.goMyCard = function() {
   sheet.onclick = (e) => { if(e.target === sheet) sheet.remove(); };
   sheet.innerHTML = `
     <div class="mycard-sheet-box">
-      <div style="font-size:15px;font-weight:800;color:#16305e;margin-bottom:14px;">${ci('id')} 내 명함</div>
-      <button class="mycard-sheet-btn" style="background:#16305e;color:#fff;" onclick="window.open(myDicaUrl,'_blank');document.getElementById('myCardSheet').remove();">🔗 내 명함 열기</button>
-      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#16305e;" onclick="document.getElementById('myCardSheet').remove();showDicaRegisterModal()">✏️ 본인 정보${!myCards.bizhome || !myCards.autocard ? ` · ${!myCards.bizhome ? '비즈홈' : '오토명함'} 등록` : ' 수정'}</button>
-      <button class="mycard-sheet-btn" style="background:linear-gradient(135deg,#2563eb,#60a5fa);color:#16305e;" onclick="openNotifyUpdate()">📣 업데이트 알리기</button>
-      <button class="mycard-sheet-btn" style="background:#fff;color:#16305e;border:1.5px solid rgba(37,99,235,0.25);" onclick="document.getElementById('myCardSheet').remove();cbOpenSaveButton()">🔘 내 비즈홈에 저장 버튼 달기</button>
+      <div style="font-size:15px;font-weight:800;color:#102C77;margin-bottom:14px;">${ci('id')} 내 명함</div>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="window.open(myDicaUrl,'_blank');document.getElementById('myCardSheet').remove();"><span class="ms">link</span> 내 명함 열기</button>
+      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="document.getElementById('myCardSheet').remove();showDicaRegisterModal()"><span class="ms">edit</span> 본인 정보${!myCards.bizhome || !myCards.autocard ? ` · ${!myCards.bizhome ? '비즈홈' : '오토명함'} 등록` : ' 수정'}</button>
+      <button class="mycard-sheet-btn" style="background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#102C77;" onclick="openNotifyUpdate()"><span class="ms">campaign</span> 업데이트 알리기</button>
+      <button class="mycard-sheet-btn" style="background:#fff;color:#102C77;border:1.5px solid rgba(3,91,254,0.25);" onclick="document.getElementById('myCardSheet').remove();cbOpenSaveButton()"><span class="ms">radio_button_checked</span> 내 비즈홈에 저장 버튼 달기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('myCardSheet').remove()">취소</button>
     </div>`;
   document.body.appendChild(sheet);
@@ -2965,10 +2983,10 @@ window.openNotifyUpdate = function(){
   modal.onclick = (e) => { if(e.target === modal) modal.remove(); };
   modal.innerHTML = `
     <div class="mycard-sheet-box" style="border-radius:20px;margin:0 16px;">
-      <div style="font-size:15px;font-weight:800;color:#16305e;">📣 업데이트 알리기</div>
-      <p style="font-size:11.5px;color:#64748b;margin:6px 0 12px;line-height:1.6;">내 명함을 저장한 모든 분의 카드북에<br><b>NEW 뱃지 + 아래 문구</b>가 표시됩니다.</p>
-      <textarea id="updNoticeInput" maxlength="80" placeholder="예: 4개국어 지원이 추가됐어요! 다시 한번 열어보세요 🙌" style="width:100%;box-sizing:border-box;height:74px;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(37,99,235,0.2);font-size:13px;outline:none;resize:none;font-family:'Noto Sans KR',sans-serif;"></textarea>
-      <button class="mycard-sheet-btn" style="background:#16305e;color:#fff;margin-top:12px;" onclick="sendCardUpdate()">📣 알림 보내기</button>
+      <div style="font-size:15px;font-weight:800;color:#102C77;"><span class="ms">campaign</span> 업데이트 알리기</div>
+      <p style="font-size:12px;color:#64748b;margin:6px 0 12px;line-height:1.6;">내 명함을 저장한 모든 분의 카드북에<br><b>NEW 뱃지 + 아래 문구</b>가 표시됩니다.</p>
+      <textarea id="updNoticeInput" maxlength="80" placeholder="예: 4개국어 지원이 추가됐어요! 다시 한번 열어보세요 🙌" style="width:100%;box-sizing:border-box;height:74px;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(3,91,254,0.2);font-size:13px;outline:none;resize:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;"></textarea>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;margin-top:12px;" onclick="sendCardUpdate()"><span class="ms">campaign</span> 알림 보내기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('notifyUpdModal').remove()">취소</button>
     </div>`;
   document.body.appendChild(modal);
@@ -3015,9 +3033,9 @@ window.switchScanTab = function(tab) {
     if(!pane || !btn) return;
     const active = key === tab;
     pane.style.display = active ? 'block' : 'none';
-    btn.style.background = active ? '#16305e' : '#fff';
-    btn.style.color = active ? '#f6f8fc' : '#16305e';
-    btn.style.border = active ? 'none' : '1.5px solid rgba(37,99,235,0.2)';
+    btn.style.background = active ? '#102C77' : '#fff';
+    btn.style.color = active ? '#f6f8fc' : '#102C77';
+    btn.style.border = active ? 'none' : '1.5px solid rgba(3,91,254,0.2)';
   });
 };
 
@@ -3278,10 +3296,10 @@ function openNativeCamera() {
   if(seen) return open();
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Noto Sans KR',sans-serif;color:#16305e">
-    <div style="font-size:17px;font-weight:800;margin-bottom:12px">📷 이렇게 찍으면 선명해요</div>
-    <div style="font-size:14px;line-height:1.8">✅ 명함과 <b>다른 색 바닥</b> 위에 놓기<br><span style="color:#64748b;font-size:12px">(흰 명함은 어두운 책상, 어두운 명함은 흰 종이 위)</span><br>
-    ✅ 폰을 <b>한 뼘(15~20cm)</b> 떨어뜨리기 — 너무 붙이면 흐려요<br>✅ 화면에서 <b>명함을 톡 눌러</b> 초점 맞추고 찍기<br><span style="color:#64748b;font-size:12px">명함 부분만 자동으로 잘라 반듯하게 펴 드려요</span></div>
+  d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77">
+    <div style="font-size:17px;font-weight:800;margin-bottom:12px"><span class="ms">photo_camera</span> 이렇게 찍으면 선명해요</div>
+    <div style="font-size:15px;line-height:1.8"><span class="ms">check_circle</span> 명함과 <b>다른 색 바닥</b> 위에 놓기<br><span style="color:#64748b;font-size:12px">(흰 명함은 어두운 책상, 어두운 명함은 흰 종이 위)</span><br>
+    <span class="ms">check_circle</span> 폰을 <b>한 뼘(15~20cm)</b> 떨어뜨리기 — 너무 붙이면 흐려요<br><span class="ms">check_circle</span> 화면에서 <b>명함을 톡 눌러</b> 초점 맞추고 찍기<br><span style="color:#64748b;font-size:12px">명함 부분만 자동으로 잘라 반듯하게 펴 드려요</span></div>
     <button style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700">확인하고 촬영하기</button></div>`;
   d.querySelector('button').onclick = () => { try { localStorage.setItem('cbCamTip2', '1'); } catch(e) {} d.remove(); open(); };
   document.body.appendChild(d);
@@ -3359,46 +3377,46 @@ window.openPricingModal = function() {
   if(document.getElementById('pricingModal')) return;
   const modal = document.createElement('div');
   modal.id = 'pricingModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:660;display:flex;align-items:flex-end;justify-content:center;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:660;display:flex;align-items:flex-end;justify-content:center;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;padding:28px 24px 40px;">
-      <div style="text-align:center;font-size:16px;font-weight:800;color:#16305e;margin-bottom:4px;">요금제</div>
-      <div style="text-align:center;font-size:12px;color:#5b7bb0;margin-bottom:20px;">비즈홈·디지털 명함·연락처·링크 저장은 언제나 무료·무제한이에요<br><span style="font-size:11px">카톡·이메일로 받은 이미지 명함 파일이 인식이 가장 잘 돼요</span></div>
+      <div style="text-align:center;font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;">요금제</div>
+      <div style="text-align:center;font-size:12px;color:#5b7bb0;margin-bottom:20px;">비즈홈·디지털 명함·연락처·링크 저장은 언제나 무료·무제한이에요<br><span style="font-size:12px">카톡·이메일로 받은 이미지 명함 파일이 인식이 가장 잘 돼요</span></div>
 
       <div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:800;color:#16305e;margin-bottom:8px;">🆓 무료</div>
+        <div style="font-size:13px;font-weight:800;color:#102C77;margin-bottom:8px;">🆓 무료</div>
         <div style="font-size:12px;color:#3b4a63;line-height:2.1;">
           가입 시 <b>${FREE_SIGNUP}장</b> 지급 (소멸 없음)<br>
           매달 1일 <b>${FREE_MONTHLY}장</b> 자동 충전 (이번 달 안에 써야 해요)<br>
           <b>내 비즈홈 등록 시 이미지 명함 ${DICA_OWNER_BONUS}장</b> 추가 지급 (소멸 없음)<br>
           <b>내 디지털 명함 등록 시 50장</b> 추가 지급 (1회, 소멸 없음)<br>
-          🎁 <b>내 명함이 다른 사람 카드북에 저장될 때마다 ${SAVE_REWARD}장</b> (한 달 최대 50장, 소멸 없음)
+          <span class="ms">redeem</span> <b>내 명함이 다른 사람 카드북에 저장될 때마다 ${SAVE_REWARD}장</b> (한 달 최대 50장, 소멸 없음)
         </div>
       </div>
 
       ${PACKS.map(p => `
       <div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
         <div>
-          <div style="font-size:15px;font-weight:800;color:#16305e;">${p.n}장</div>
-          <div style="font-size:11px;color:#5b7bb0;">장당 ${Math.round(p.price/p.n)}원 · 구매일로부터 ${PAID_VALID_DAYS}일 사용</div>
+          <div style="font-size:15px;font-weight:800;color:#102C77;">${p.n}장</div>
+          <div style="font-size:12px;color:#5b7bb0;">장당 ${Math.round(p.price/p.n)}원 · 구매일로부터 ${PAID_VALID_DAYS}일 사용</div>
         </div>
-        <div style="font-size:15px;font-weight:800;color:#16305e;">${p.price.toLocaleString()}원</div>
+        <div style="font-size:15px;font-weight:800;color:#102C77;">${p.price.toLocaleString()}원</div>
       </div>`).join('')}
 
-      <div style="background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.15);border-radius:14px;padding:16px;margin:12px 0 20px;">
-        <div style="font-size:12px;font-weight:700;color:#16305e;margin-bottom:8px;">1장은 언제 차감되나요?</div>
-        <div style="font-size:11.5px;color:#3b4a63;line-height:2;">
-          ✔️ 명함 이미지를 <b>새로</b> 인식할 때만 1장<br>
-          ✔️ 이미 저장된 것과 같은 이미지는 <b>0원</b>(자동 재사용)<br>
-          ✔️ 인식이 실패하면 차감되지 않아요<br>
-          ✔️ 비즈홈·디지털 명함·링크·연락처 저장은 <b>무제한·무료</b> (장수 차감 없음)<br>
-          ✔️ 차감 순서: 이번 달 무료분 → 유료 충전분(소멸 임박순) → 그 외 무료분
+      <div style="background:rgba(3,91,254,0.06);border:1px solid rgba(3,91,254,0.15);border-radius:14px;padding:16px;margin:12px 0 20px;">
+        <div style="font-size:12px;font-weight:700;color:#102C77;margin-bottom:8px;">1장은 언제 차감되나요?</div>
+        <div style="font-size:12px;color:#3b4a63;line-height:2;">
+          <span class="ms">check</span> 명함 이미지를 <b>새로</b> 인식할 때만 1장<br>
+          <span class="ms">check</span> 이미 저장된 것과 같은 이미지는 <b>0원</b>(자동 재사용)<br>
+          <span class="ms">check</span> 인식이 실패하면 차감되지 않아요<br>
+          <span class="ms">check</span> 비즈홈·디지털 명함·링크·연락처 저장은 <b>무제한·무료</b> (장수 차감 없음)<br>
+          <span class="ms">check</span> 차감 순서: 이번 달 무료분 → 유료 충전분(소멸 임박순) → 그 외 무료분
         </div>
-        <div style="font-size:11.5px;color:#C8102E;font-weight:700;line-height:1.7;margin-top:8px;">⚠️ 유료 충전분은 구매일로부터 ${PAID_VALID_DAYS}일 동안 쓸 수 있고, 남은 장수는 소멸돼요(다음 달 이월 불가). 무료로 받은 장수는 소멸되지 않아요.</div>
+        <div style="font-size:12px;color:#C8102E;font-weight:700;line-height:1.7;margin-top:8px;"><span class="ms">warning</span> 유료 충전분은 구매일로부터 ${PAID_VALID_DAYS}일 동안 쓸 수 있고, 남은 장수는 소멸돼요(다음 달 이월 불가). 무료로 받은 장수는 소멸되지 않아요.</div>
       </div>
 
-      <button onclick="document.getElementById('pricingModal').remove();openChargeModal()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#16305e;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;">충전하기</button>
-      <button onclick="document.getElementById('pricingModal').remove()" style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">닫기</button>
+      <button onclick="document.getElementById('pricingModal').remove();openChargeModal()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:8px;">충전하기</button>
+      <button onclick="document.getElementById('pricingModal').remove()" style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">닫기</button>
     </div>`;
   modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
@@ -3412,19 +3430,19 @@ window.openChargeModal = async function() {
   const paidNote = ci.paid ? ` · 유료 ${ci.paid}장은 ${new Date(ci.paidExp).toLocaleDateString('ko-KR')}부터 소멸 시작` : '';
   const modal = document.createElement('div');
   modal.id = 'chargeModal';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:650;display:flex;align-items:flex-end;justify-content:center;font-family:"Noto Sans KR",sans-serif;';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:650;display:flex;align-items:flex-end;justify-content:center;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:28px 24px 40px;">
-      <div style="text-align:center;margin-bottom:6px;font-size:13px;font-weight:700;color:#16305e;">스캔 장수 충전</div>
-      <div style="text-align:center;font-size:12px;color:#5b7bb0;margin-bottom:18px;">남은 장수 <b style="font-size:16px;color:#16305e">${credits}</b>장 · 매월 ${FREE_MONTHLY}장 무료${paidNote}<br><b style="color:#C8102E">충전분은 구매일로부터 ${PAID_VALID_DAYS}일 사용 · 남은 장수 소멸(이월 불가)</b></div>
+      <div style="text-align:center;margin-bottom:6px;font-size:13px;font-weight:700;color:#102C77;">스캔 장수 충전</div>
+      <div style="text-align:center;font-size:12px;color:#5b7bb0;margin-bottom:18px;">남은 장수 <b style="font-size:17px;color:#102C77">${credits}</b>장 · 매월 ${FREE_MONTHLY}장 무료${paidNote}<br><b style="color:#C8102E">충전분은 구매일로부터 ${PAID_VALID_DAYS}일 사용 · 남은 장수 소멸(이월 불가)</b></div>
       ${PACKS.map(p => `
-        <button onclick="startPayment('${p.id}')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.2);background:#fff;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;">
-          <span style="font-size:15px;font-weight:800;color:#16305e">${p.n}장</span>
-          <span style="font-size:11px;color:#5b7bb0">장당 ${Math.round(p.price/p.n)}원</span>
-          <span style="font-size:14px;font-weight:700;color:#16305e">${p.price.toLocaleString()}원</span>
+        <button onclick="startPayment('${p.id}')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.2);background:#fff;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:8px;">
+          <span style="font-size:15px;font-weight:800;color:#102C77">${p.n}장</span>
+          <span style="font-size:12px;color:#5b7bb0">장당 ${Math.round(p.price/p.n)}원</span>
+          <span style="font-size:15px;font-weight:700;color:#102C77">${p.price.toLocaleString()}원</span>
         </button>`).join('')}
-      <div style="font-size:10px;color:#889;line-height:1.6;margin:10px 2px 14px">이미지 스캔 1건 = 1장. 같은 이미지를 다시 넣거나 인식에 실패하면 차감되지 않아요. 비즈홈·디지털 명함·링크·연락처 저장은 무제한(장수 차감 없음). 충전 전 <a href="terms.html" target="_blank" style="color:inherit">이용약관 제6조·제7조</a>를 확인해 주세요.</div>
-      <button onclick="document.getElementById('chargeModal').remove()" style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">닫기</button>
+      <div style="font-size:12px;color:#889;line-height:1.6;margin:10px 2px 14px">이미지 스캔 1건 = 1장. 같은 이미지를 다시 넣거나 인식에 실패하면 차감되지 않아요. 비즈홈·디지털 명함·링크·연락처 저장은 무제한(장수 차감 없음). 충전 전 <a href="terms.html" target="_blank" style="color:inherit">이용약관 제6조·제7조</a>를 확인해 주세요.</div>
+      <button onclick="document.getElementById('chargeModal').remove()" style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">닫기</button>
     </div>`;
   modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
@@ -3479,7 +3497,7 @@ async function finishPayment(paymentId, code, message, pgCode) {
     return;
   }
   if(!paymentId) return;
-  showToast('⏳ 결제 확인 중...');
+  showToast('결제 확인 중...');
   try {
     const res = await fetch(CB_WORKER_URL + '/pay/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken: await _idToken(), paymentId }) });
@@ -3644,21 +3662,21 @@ function renderOcrBatch() {
   const box = document.getElementById('scanStep4');
   const rows = _ocrBatch.map((p, i) => p._ok ? `
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,0.9)">
-      ${p._jpeg ? `<div ${p._frameBlob ? `onclick="adjustBatchCrop(${i})" style="cursor:pointer;position:relative"` : ''}><img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">${p._frameBlob ? '<div style="position:absolute;right:6px;bottom:12px;background:rgba(22,48,94,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px">✂️ 영역 맞추기</div>' : ''}</div>` : ''}
+      ${p._jpeg ? `<div ${p._frameBlob ? `onclick="adjustBatchCrop(${i})" style="cursor:pointer;position:relative"` : ''}><img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">${p._frameBlob ? '<div style="position:absolute;right:6px;bottom:12px;background:rgba(22,48,94,.85);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px"><span class="ms">crop</span> 영역 맞추기</div>' : ''}</div>` : ''}
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input class="ocr-input" data-i="${i}" data-k="name" value="${_cbEsc(p.name||'')}" placeholder="이름" style="flex:1">
         <input class="ocr-input" data-i="${i}" data-k="chapter" list="chapterList" placeholder="챕터" autocomplete="off" value="${_cbEsc(p.chapter != null ? p.chapter : guessChapter(p.bni))}" style="flex:1">
       </div>
       <input class="ocr-input" data-i="${i}" data-k="company" value="${_cbEsc(p.company||'')}" placeholder="회사" style="margin-bottom:6px">
       <input class="ocr-input" data-i="${i}" data-k="phone" value="${_cbEsc(p.phone||'')}" placeholder="전화번호" type="tel">
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">${_cbEsc(p.industry||'')}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">${_cbEsc(p.industry||'')}</div>
     </div>` : `
-    <div style="border:1px solid #fca5a5;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;color:#b91c1c">❌ 인식 실패: ${_cbEsc(p._file||'')}<br><span style="font-size:11px;opacity:.8">${_cbEsc(p._err||'')}</span></div>`).join('');
+    <div style="border:1px solid #fca5a5;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;color:#b91c1c"><span class="ms">error</span> 인식 실패: ${_cbEsc(p._file||'')}<br><span style="font-size:12px;opacity:.8">${_cbEsc(p._err||'')}</span></div>`).join('');
   const okCount = _ocrBatch.filter(p => p._ok).length;
   box.innerHTML = `
-    <div style="font-size:12px;color:#64748b;margin-bottom:12px">✏️ ${okCount}장 인식됐어요. 이름·전화만 확인하고 한 번에 저장하세요</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:12px"><span class="ms">edit</span> ${okCount}장 인식됐어요. 이름·전화만 확인하고 한 번에 저장하세요</div>
     ${rows}
-    <button class="ocr-save-btn" onclick="saveOcrBatch(this)">💾 ${okCount}장 모두 저장</button>`;
+    <button class="ocr-save-btn" onclick="saveOcrBatch(this)"><span class="ms">save</span> ${okCount}장 모두 저장</button>`;
   box.style.display = 'block';
   box.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { _ocrBatch[el.dataset.i][el.dataset.k] = el.value; });
   _ocrBatch.forEach(p => { if(p._ok && !p.chapter) p.chapter = guessChapter(p.bni); });
@@ -3671,13 +3689,13 @@ window.cbxVideo = function() {
   if(!window.CardVideo) { showToast('이 브라우저에선 동영상 스캔을 못 써요'); return; }
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Noto Sans KR',sans-serif;color:#16305e">
-    <div style="font-size:17px;font-weight:800;margin-bottom:12px">🎬 동영상으로 여러 장</div>
-    <div style="font-size:14px;line-height:1.8">✅ 명함을 <b>겹치지 않게</b> 탁자에 늘어놓기<br>
-    ✅ 한 화면에 <b>2~4장</b> 보이게 폰을 가까이<br>✅ 줄을 따라 <b>천천히</b> 훑기(한 줄에 5초쯤)<br>✅ 다 찍으면 영상을 그대로 고르기
+  d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77">
+    <div style="font-size:17px;font-weight:800;margin-bottom:12px"><span class="ms">movie</span> 동영상으로 여러 장</div>
+    <div style="font-size:15px;line-height:1.8"><span class="ms">check_circle</span> 명함을 <b>겹치지 않게</b> 탁자에 늘어놓기<br>
+    <span class="ms">check_circle</span> 한 화면에 <b>2~4장</b> 보이게 폰을 가까이<br><span class="ms">check_circle</span> 줄을 따라 <b>천천히</b> 훑기(한 줄에 5초쯤)<br><span class="ms">check_circle</span> 다 찍으면 영상을 그대로 고르기
     <br><span style="color:#64748b;font-size:12px">겹쳐 찍힌 같은 명함은 한 번만 저장·차감돼요</span></div>
-    <button data-a="cam" style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700">🎥 지금 촬영하기</button>
-    <button data-a="file" style="margin-top:8px;width:100%;padding:12px;border:1.5px solid rgba(37,99,235,.25);border-radius:12px;background:#fff;color:#16305e;font-size:14px;font-weight:700">🖼️ 찍어 둔 영상 고르기</button>
+    <button data-a="cam" style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700"><span class="ms">videocam</span> 지금 촬영하기</button>
+    <button data-a="file" style="margin-top:8px;width:100%;padding:12px;border:1.5px solid rgba(3,91,254,.25);border-radius:12px;background:#fff;color:#102C77;font-size:15px;font-weight:700"><span class="ms">image</span> 찍어 둔 영상 고르기</button>
     <button data-a="x" style="margin-top:6px;width:100%;padding:8px;border:0;background:none;color:#64748b;font-size:13px">닫기</button></div>`;
   d.onclick = e => {
     const a = e.target.dataset && e.target.dataset.a;
@@ -3701,7 +3719,7 @@ window.handleOcrVideo = async function(e) {
   const back = () => { step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'block'; msg.textContent = '명함 인식 중...'; sub.textContent = '잠시만 기다려주세요'; };
   let frames;
   try {
-    frames = await CardVideo.pickFrames(file, { onProgress: (i, n, label) => { msg.textContent = '🎬 ' + label; sub.textContent = Math.round(i / Math.max(1, n) * 100) + '%'; } });
+    frames = await CardVideo.pickFrames(file, { onProgress: (i, n, label) => { msg.textContent = '' + label; sub.textContent = Math.round(i / Math.max(1, n) * 100) + '%'; } });
   } catch(err) { back(); showToast('❌ ' + err.message, 3500); return; }
   const sid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const found = new Map();   // 같은 사람 → { card, frame, area, filled }
@@ -3788,12 +3806,12 @@ window.saveOcrBatch = async function(btn) {
   if(_savingBatch) return;
   const list = _ocrBatch.filter(p => p._ok && (p.name||'').trim());
   if(list.length === 0) { showToast('❌ 저장할 명함이 없어요'); return; }
-  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  const busy = _busyBtn(btn, '저장 중...'); if(!busy) return;
   _savingBatch = true;
   try {
     let n = 0, m = 0; const newIds = [];
     for(const p of list) {
-      busy(`⏳ 저장 중... ${n + m + 1} / ${list.length}`);
+      busy(`저장 중... ${n + m + 1} / ${list.length}`);
       const r = await upsertCard(cbxEventPatch({
         name: p.name.trim(), nameEn: p.nameEn||'', title: p.title||'', company: (p.company||'').trim(),
         phone: (p.phone||'').trim(), email: p.email||'', industry: p.industry||'', address: p.address||'',
@@ -3805,7 +3823,7 @@ window.saveOcrBatch = async function(btn) {
       if(r.merged) m++; else { n++; newIds.push(r.docId); }
     }
     _ocrBatch = [];   // 저장 끝난 목록은 비워서 다시 눌러도 또 저장되지 않게
-    busy('✅ 저장 완료');
+    busy('<span class="ms">check_circle</span> 저장 완료');
     document.getElementById('scanModal').style.display = 'none';
     document.getElementById('scanStep4').style.display = 'none';
     document.getElementById('scanStep1').style.display = 'block';
@@ -3839,7 +3857,7 @@ window.saveOcrCard = async function(btn) {
   if(_fd && _fd.value) card.followUp = cbxDay(Number(_fd.value));   // 저장하면서 다시 연락할 날 지정
   if(_fd) _fd.value = '';
   cbxEventPatch(card);   // 행사 모드: 만난 곳·태그 자동 기록
-  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  const busy = _busyBtn(btn, '저장 중...'); if(!busy) return;
   window._savingCard = true;
   try {
     const r = await upsertCard(card, 'scan');
@@ -3987,7 +4005,7 @@ window.pickImportFile = function() {
     try {
       info.textContent = '파일을 읽는 중…';
       const rows = await _impParseFile(f);
-      if(!rows.length) { info.textContent = '❌ 이름 열을 찾지 못했어요. 첫 줄에 "이름" 제목이 있는 파일인지 확인해주세요'; return; }
+      if(!rows.length) { info.textContent = '이름 열을 찾지 못했어요. 첫 줄에 "이름" 제목이 있는 파일인지 확인해주세요'; return; }
       const seen = new Set(), uniq = [];
       for(const r of rows) {      // 파일 안의 같은 사람(이름+전화) 중복 제거
         const key = r.name + '|' + (r.phone||'').replace(/\D/g,'');
@@ -3995,9 +4013,9 @@ window.pickImportFile = function() {
       }
       const exist = uniq.filter(r => _findSamePerson({ name: r.name, phone: r.phone })).length;
       window._impRows = uniq;
-      info.innerHTML = `<b style="color:#16305e">총 ${uniq.length}명</b>을 찾았어요` + (exist ? `<br>이 중 ${exist}명은 이미 있어서 정보만 보강해요` : '');
+      info.innerHTML = `<b style="color:#102C77">총 ${uniq.length}명</b>을 찾았어요` + (exist ? `<br>이 중 ${exist}명은 이미 있어서 정보만 보강해요` : '');
       document.getElementById('impGo').style.display = 'block';
-    } catch(e) { info.textContent = '❌ ' + e.message; }
+    } catch(e) { info.textContent = '' + e.message; }
   };
   input.click();
 };
@@ -4021,7 +4039,7 @@ window.runImport = async function() {
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   window._impRows = null;
-  btn.disabled = false; btn.style.display = 'none'; btn.textContent = '📥 가져오기';
+  btn.disabled = false; btn.style.display = 'none'; btn.textContent = '가져오기';
   document.getElementById('impInfo').textContent = '';
   document.getElementById('scanModal').style.display = 'none';
   showToast(`✅ ${added}명 저장` + (merged ? ` · ${merged}명은 기존 명함에 합침` : '') + (failed ? ` · ${failed}명 실패` : ''));
@@ -4058,9 +4076,9 @@ window.saveContactCard = async function() {
 <!-- ===== 홈화면 추가 안내 팝업 ===== -->
 <div id="installPopup" class="install-popup" style="display:none">
   <div class="install-sheet">
-    <div class="install-icon">📲</div>
+    <div class="install-icon"><span class="ms">install_mobile</span></div>
     <div class="install-title">앱으로 설치하면 더 편해요!</div>
-    <div class="install-desc">홈화면에 추가하면 다음부턴<br>아이콘 하나로 바로 열려요<br><b style="color:#16305e">앱처럼 빠르게 카드북을 불러올 수 있어요</b></div>
+    <div class="install-desc">홈화면에 추가하면 다음부턴<br>아이콘 하나로 바로 열려요<br><b style="color:#102C77">앱처럼 빠르게 카드북을 불러올 수 있어요</b></div>
     <div id="installSteps"></div>
     <button class="install-main-btn" id="installMainBtn" onclick="doInstall()">홈화면에 추가하기</button>
     <button class="install-skip-btn" onclick="closeInstallPopup()">나중에 할게요</button>
@@ -4075,7 +4093,7 @@ window.saveContactCard = async function() {
     <div class="dica-sub" id="dicaSub"></div>
     <div class="dica-company" id="dicaCompany"></div>
     <p style="font-size:12px;color:#64748b;text-align:center;margin-bottom:20px;line-height:1.6">이 명함을 카드북에 저장할까요?</p>
-    <button class="dica-save-btn" onclick="confirmDicaSave()">💾 저장하기</button>
+    <button class="dica-save-btn" onclick="confirmDicaSave()"><span class="ms">save</span> 저장하기</button>
     <button class="dica-cancel-btn" onclick="document.getElementById('dicaPopup').style.display='none'">취소</button>
   </div>
 </div>
@@ -4087,13 +4105,13 @@ window.saveContactCard = async function() {
     <!-- 탭 선택 -->
     <div style="display:flex;gap:6px;margin-bottom:20px;">
       <button id="tabScan" onclick="switchScanTab('scan')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:none;font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#16305e;color:#f6f8fc;">🖼️ 이미지</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#102C77;color:#f6f8fc;"><span class="ms">image</span> 이미지</button>
       <button id="tabContact" onclick="switchScanTab('contact')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.2);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#16305e;">📋 연락처</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">contacts</span> 연락처</button>
       <button id="tabLink" onclick="switchScanTab('link')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.2);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#16305e;">🔗 링크</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">link</span> 링크</button>
       <button id="tabRoster" onclick="document.getElementById('scanModal').style.display='none';openGroups()"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(37,99,235,0.2);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#16305e;">👥 모임</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">group</span> 모임</button>
     </div>
 
     <!-- ===== 이미지로 추가 탭 ===== -->
@@ -4102,13 +4120,13 @@ window.saveContactCard = async function() {
       <div id="scanStep1">
         <div class="scan-btn-row">
           <button class="scan-action-btn gal" onclick="triggerGallery()">
-            <span class="bi">🖼️</span>갤러리 선택
+            <span class="bi"><span class="ms">image</span></span>갤러리 선택
           </button>
           <button class="scan-action-btn cam" id="camScanBtn" onclick="triggerCamera()" style="display:none">
-            <span class="bi">📷</span>카메라 촬영
+            <span class="bi"><span class="ms">photo_camera</span></span>카메라 촬영
           </button>
         </div>
-        <div style="text-align:center;margin:-4px 0 10px"><button onclick="triggerAppCamera()" style="background:none;border:0;color:#2563eb;font-size:12px;text-decoration:underline;cursor:pointer;font-family:'Noto Sans KR',sans-serif">테두리 안내 카메라로 찍기(베타)</button></div>
+        <div style="text-align:center;margin:-4px 0 10px"><button onclick="triggerAppCamera()" style="background:none;border:0;color:#035BFE;font-size:12px;text-decoration:underline;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif">테두리 안내 카메라로 찍기(베타)</button></div>
         <p style="font-size:12px;color:#64748b;text-align:center;line-height:1.6">
           카톡·이메일로 받은 <b>명함 이미지 파일</b>이 인식이 가장 잘 돼요<br>여러 장을 한 번에 선택할 수 있어요
         </p>
@@ -4116,23 +4134,23 @@ window.saveContactCard = async function() {
         <div class="cbx-event">
           <div class="ocr-label">행사 모드 (선택)</div>
           <input class="ocr-input" id="eventName" maxlength="30" placeholder="행사·모임 이름 (예: 11월 부산 박람회)" oninput="cbxSetEvent(this.value)" autocomplete="off"/>
-          <div style="font-size:11.5px;color:#64748b;margin:6px 0 10px;line-height:1.6">적어 두면 오늘 넣는 명함마다 <b>만난 곳</b>과 <b>태그</b>로 자동 기록돼요</div>
-          <button onclick="cbxBurst()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">📸 연속 촬영 → 한꺼번에 인식</button>
-          <button onclick="cbxVideo()" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.25);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">🎬 동영상으로 여러 장 한 번에 (베타)</button>
+          <div style="font-size:12px;color:#64748b;margin:6px 0 10px;line-height:1.6">적어 두면 오늘 넣는 명함마다 <b>만난 곳</b>과 <b>태그</b>로 자동 기록돼요</div>
+          <button onclick="cbxBurst()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">burst_mode</span> 연속 촬영 → 한꺼번에 인식</button>
+          <button onclick="cbxVideo()" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">movie</span> 동영상으로 여러 장 한 번에 (베타)</button>
         </div>
       </div>
       <!-- 단계2: OCR 처리 중 -->
       <div id="scanStep2" style="display:none">
         <div class="ocr-loading">
           <div class="ocr-spinner"></div>
-          <div style="font-size:14px;font-weight:700">명함 인식 중...</div>
+          <div style="font-size:15px;font-weight:700">명함 인식 중...</div>
           <div style="font-size:12px;color:#64748b;margin-top:6px">잠시만 기다려주세요</div>
         </div>
       </div>
       <!-- 단계3: 결과 확인 -->
       <div id="scanStep3" style="display:none">
         <img id="ocrPreview" class="ocr-preview" src="" alt="명함 미리보기"/>
-        <div style="font-size:12.5px;color:#7c4a03;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.6">🔍 <b>AI가 읽은 내용이에요.</b> 저장 전에 명함과 한 번 확인해 주세요.<br><span style="font-size:11.5px">특히 <b>한글·영어가 섞인 글자</b>를 봐 주세요. <span style="background:#fde68a;padding:0 4px;border-radius:4px">노란 칸</span>은 AI가 자신 없거나 형식이 이상한 칸이에요.</span></div>
+        <div style="font-size:12px;color:#7c4a03;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.6"><span class="ms">search</span> <b>AI가 읽은 내용이에요.</b> 저장 전에 명함과 한 번 확인해 주세요.<br><span style="font-size:12px">특히 <b>한글·영어가 섞인 글자</b>를 봐 주세요. <span style="background:#fde68a;padding:0 4px;border-radius:4px">노란 칸</span>은 AI가 자신 없거나 형식이 이상한 칸이에요.</span></div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="ocrName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">영문 이름</div><input class="ocr-input" id="ocrNameEn" placeholder="Name in English"/></div>
         <div class="ocr-field"><div class="ocr-label">직함</div><input class="ocr-input" id="ocrTitle" placeholder="직함"/></div>
@@ -4150,7 +4168,7 @@ window.saveContactCard = async function() {
           <div class="ocr-label">다시 연락 알림 (선택)</div>
           <select class="ocr-input" id="ocrFollow"><option value="">알림 없음</option><option value="1">내일</option><option value="3">3일 뒤</option><option value="7">1주 뒤</option><option value="14">2주 뒤</option><option value="30">1달 뒤</option></select>
         </div>
-        <button class="ocr-save-btn" onclick="saveOcrCard(this)">💾 명함 저장</button>
+        <button class="ocr-save-btn" onclick="saveOcrCard(this)"><span class="ms">save</span> 명함 저장</button>
       </div>
       <!-- 단계4: 여러 장 결과 -->
       <div id="scanStep4" style="display:none"></div>
@@ -4161,33 +4179,33 @@ window.saveContactCard = async function() {
       <!-- 단계A: 가져오기 버튼 -->
       <div id="contactStep1">
         <div style="text-align:center;padding:16px 0 20px;">
-          <div style="font-size:48px;margin-bottom:12px;">📋</div>
-          <div style="font-size:14px;font-weight:700;color:#16305e;margin-bottom:8px;">핸드폰 연락처 가져오기</div>
+          <div style="font-size:48px;margin-bottom:12px;"><span class="ms">list_alt</span></div>
+          <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:8px;">핸드폰 연락처 가져오기</div>
           <div style="font-size:12px;color:#64748b;line-height:1.7;margin-bottom:24px;">핸드폰 연락처에서 바로 가져와요<br>선택한 사람만 카드북에 추가돼요<br><b style="color:#C8102E">※ 안드로이드 크롬만 지원</b></div>
           <button onclick="importContacts()"
-            style="width:100%;padding:15px;border-radius:14px;border:none;background:#16305e;color:#f6f8fc;font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
-            📋 연락처 불러오기
+            style="width:100%;padding:15px;border-radius:14px;border:none;background:#102C77;color:#f6f8fc;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
+            <span class="ms">contacts</span> 연락처 불러오기
           </button>
-          <p style="font-size:11px;color:#64748b;margin-top:12px;line-height:1.6">
+          <p style="font-size:12px;color:#64748b;margin-top:12px;line-height:1.6">
             ※ 안드로이드 크롬에서 작동해요<br>iOS는 수동 입력을 이용해주세요
           </p>
         </div>
       <!-- 파일로 한 번에 가져오기 -->
       <div style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:20px;">
-        <div style="font-size:14px;font-weight:700;color:#16305e;margin-bottom:6px;">📥 엑셀·CSV·연락처 파일로 한 번에 가져오기</div>
+        <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;"><span class="ms">download</span> 엑셀·CSV·연락처 파일로 한 번에 가져오기</div>
         <div style="font-size:12px;color:#64748b;line-height:1.7;margin-bottom:12px;">리멤버 등 쓰던 명함 앱에서 <b>엑셀로 내려받은 파일</b>을 올리면<br>이름·회사·직함·전화·이메일이 한 번에 들어와요<br>아이폰·안드로이드 모두 가능해요 (.xlsx .csv .vcf)</div>
         <input class="ocr-input" id="impChapter" list="chapterList" placeholder="모임·챕터 (선택, 예: 동아리)" autocomplete="off" style="margin-bottom:10px;"/>
         <button onclick="pickImportFile()"
-          style="width:100%;padding:15px;border-radius:14px;border:none;background:#16305e;color:#f6f8fc;font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
-          📂 파일 선택
+          style="width:100%;padding:15px;border-radius:14px;border:none;background:#102C77;color:#f6f8fc;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
+          <span class="ms">folder_open</span> 파일 선택
         </button>
         <div id="impInfo" style="font-size:13px;color:#64748b;margin-top:12px;line-height:1.7;text-align:center;"></div>
-        <button id="impGo" onclick="runImport()" style="display:none;width:100%;margin-top:8px;padding:15px;border-radius:14px;border:none;background:#C8102E;color:#fff;font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">📥 가져오기</button>
+        <button id="impGo" onclick="runImport()" style="display:none;width:100%;margin-top:8px;padding:15px;border-radius:14px;border:none;background:#C8102E;color:#fff;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;"><span class="ms">download</span> 가져오기</button>
       </div>
       </div>
       <!-- 단계B: 선택된 연락처 확인 -->
       <div id="contactStep2" style="display:none">
-        <div style="font-size:12px;color:#64748b;margin-bottom:14px;">✏️ 정보를 확인·수정 후 저장하세요</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:14px;"><span class="ms">edit</span> 정보를 확인·수정 후 저장하세요</div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="ctName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">전화번호</div><input class="ocr-input" id="ctPhone" placeholder="010-0000-0000" type="tel"/></div>
         <div class="ocr-field"><div class="ocr-label">이메일</div><input class="ocr-input" id="ctEmail" placeholder="email@example.com" type="email"/></div>
@@ -4197,9 +4215,9 @@ window.saveContactCard = async function() {
           <div class="ocr-label">챕터</div>
           <input class="ocr-input" id="ctChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off"/>
         </div>
-        <button class="ocr-save-btn" onclick="saveContactCard()">💾 저장하기</button>
+        <button class="ocr-save-btn" onclick="saveContactCard()"><span class="ms">save</span> 저장하기</button>
         <button onclick="document.getElementById('contactStep1').style.display='block';document.getElementById('contactStep2').style.display='none';"
-          style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 선택</button>
+          style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 선택</button>
       </div>
     </div>
 
@@ -4208,20 +4226,20 @@ window.saveContactCard = async function() {
       <!-- 단계1: 링크+내용 입력 -->
       <div id="linkStep1">
         <div style="text-align:center;padding:6px 0 14px;">
-          <div style="font-size:40px;margin-bottom:8px;">🔗</div>
-          <div style="font-size:14px;font-weight:700;color:#16305e;margin-bottom:6px;">디지털 명함 링크로 추가</div>
+          <div style="font-size:40px;margin-bottom:8px;"><span class="ms">link</span></div>
+          <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;">디지털 명함 링크로 추가</div>
           <div style="font-size:12px;color:#64748b;line-height:1.7;">🟢 <b>비즈홈·디지털 명함 링크</b>는 주소만 넣으면 자동으로 읽어와요<br>⚪ <b>그 외 링크</b>는 내용을 붙여넣어야 정보가 채워져요</div>
         </div>
         <div class="ocr-field"><div class="ocr-label">명함 링크</div><input class="ocr-input" id="lkUrl" placeholder="https://..." type="url"/></div>
         <div class="ocr-field">
           <div class="ocr-label">명함 내용 붙여넣기 (비즈홈·디지털 명함 링크면 생략 가능)</div>
-          <textarea id="lkText" placeholder="비즈홈·디지털 명함이 아닌 링크라면: 명함 페이지에서 전체선택 → 복사 → 여기에 붙여넣기" style="width:100%;min-height:110px;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(37,99,235,0.2);font-family:'Noto Sans KR',sans-serif;font-size:13px;resize:vertical;outline:none;background:#fff;color:#16305e;"></textarea>
+          <textarea id="lkText" placeholder="비즈홈·디지털 명함이 아닌 링크라면: 명함 페이지에서 전체선택 → 복사 → 여기에 붙여넣기" style="width:100%;min-height:110px;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;resize:vertical;outline:none;background:#fff;color:#102C77;"></textarea>
         </div>
-        <button class="ocr-save-btn" onclick="parseLinkCard()">✨ 정보 자동 추출</button>
+        <button class="ocr-save-btn" onclick="parseLinkCard()"><span class="ms">auto_awesome</span> 정보 자동 추출</button>
       </div>
       <!-- 단계2: 추출 결과 확인 -->
       <div id="linkStep2" style="display:none">
-        <div style="font-size:12px;color:#64748b;margin-bottom:14px;">✏️ 추출된 정보를 확인·수정 후 저장하세요</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:14px;"><span class="ms">edit</span> 추출된 정보를 확인·수정 후 저장하세요</div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="lkName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">직함</div><input class="ocr-input" id="lkTitle" placeholder="직함"/></div>
         <div class="ocr-field"><div class="ocr-label">회사</div><input class="ocr-input" id="lkCompany" placeholder="회사명"/></div>
@@ -4231,9 +4249,9 @@ window.saveContactCard = async function() {
           <div class="ocr-label">챕터</div>
           <input class="ocr-input" id="lkChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off"/>
         </div>
-        <button class="ocr-save-btn" onclick="saveLinkCard()">💾 명함 저장</button>
+        <button class="ocr-save-btn" onclick="saveLinkCard()"><span class="ms">save</span> 명함 저장</button>
         <button onclick="document.getElementById('linkStep1').style.display='block';document.getElementById('linkStep2').style.display='none';"
-          style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 입력</button>
+          style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 입력</button>
       </div>
     </div>
 
