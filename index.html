@@ -32,6 +32,10 @@
 @font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-7Bold.woff2') format('woff2');font-weight:600 749;font-display:swap;}
 @font-face{font-family:'Paperlogy';src:url('fonts/Paperlogy-8ExtraBold.woff2') format('woff2');font-weight:750 900;font-display:swap;}
 button, input, select, textarea{font-family:inherit;}
+/* 아이콘: 이모지 대신 Material Symbols(선 아이콘, Apache 2.0) — 만두 앱과 같은 계열. 쓰는 40개만 담은 6KB 파일(fonts/README.md에 목록·다시 만드는 법)
+   왜: 이모지는 폰마다 모양이 다르고 크기·색을 맞출 수 없어 화면이 어수선해 보였다 */
+@font-face{font-family:'Material Symbols Outlined';font-style:normal;font-weight:400;font-display:block;src:url('fonts/material-symbols-cardbook.woff2') format('woff2');}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:1.25em;line-height:1;display:inline-block;vertical-align:-0.22em;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none;}
 :root{
   --dark:#F5F8FF;--dark2:#eaf0f9;--dark3:#dde7f5;
   --gold:#035BFE;--gold-dim:rgba(3,91,254,0.13);
@@ -570,7 +574,7 @@ function renderLogin() {
   const pendingName = new URLSearchParams(window.location.search).get('name');
   const cardBanner = pendingName ? `
     <div style="background:#102C77;border-radius:14px;padding:16px 18px;margin-bottom:20px;text-align:center;">
-      <div style="font-size:22px;margin-bottom:6px;">💾</div>
+      <div style="font-size:22px;margin-bottom:6px;"><span class="ms">save</span></div>
       <div style="font-size:15px;font-weight:700;color:#f6f8fc;margin-bottom:4px;">${_cbEsc(pendingName)}님의 명함을 저장할게요</div>
       <div style="font-size:12px;color:rgba(255,255,255,0.6);">로그인 후 바로 저장됩니다</div>
     </div>` : '';
@@ -668,7 +672,7 @@ function checkPrivacyAgree() {
   const cb = document.getElementById('privacyAgree');
   const errEl = document.getElementById('privacyError');
   if(!cb || cb.checked) { if(errEl) errEl.textContent=''; return true; }
-  if(errEl) errEl.textContent = '⚠️ 개인정보 수집·이용 동의가 필요합니다.';
+  if(errEl) errEl.textContent = '개인정보 수집·이용 동의가 필요합니다.';
   cb.closest('label').style.borderColor = '#C8102E';
   return false;
 }
@@ -873,13 +877,13 @@ window.openAccountModal = function() {
         <div><div style="font-size:12px;color:#5b7bb0">남은 스캔 장수</div><div style="font-size:22px;font-weight:800;color:#102C77"><span id="creditNum">…</span>장</div></div>
         <button onclick="openChargeModal()" style="padding:10px 16px;border-radius:10px;border:none;background:#102C77;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">충전</button>
       </div>
-      <button onclick="openPricingModal()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📋 요금제 자세히 보기</button>
-      ${isAdmin() ? `<button onclick="openBannerStats()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📊 배너 클릭 통계 (관리자)</button>` : ''}
-      <button id="installSettingBtn" onclick="document.getElementById('accountModal').remove();doAddToHome();" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📲 홈화면에 추가하기</button>
-      <button onclick="refreshDicaCards()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">🔄 DiCA 카드 새로고침</button>
-      <button id="phoneAskToggle" onclick="togglePhoneAsk()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📱 저장할 때 폰 연락처에도 저장 묻기: <b>${_phoneAskOn() ? '켜짐' : '꺼짐'}</b></button>
-      <button onclick="sendAllToPhone()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📇 전화번호 있는 명함 전부 폰 연락처로 보내기</button>
-      <button onclick="exportCardsCsv()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;">📤 내 명함 전체 엑셀(CSV)로 내보내기</button>
+      <button onclick="openPricingModal()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">list_alt</span> 요금제 자세히 보기</button>
+      ${isAdmin() ? `<button onclick="openBannerStats()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">bar_chart</span> 배너 클릭 통계 (관리자)</button>` : ''}
+      <button id="installSettingBtn" onclick="document.getElementById('accountModal').remove();doAddToHome();" style="display:none;width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">install_mobile</span> 홈화면에 추가하기</button>
+      <button onclick="refreshDicaCards()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">refresh</span> DiCA 카드 새로고침</button>
+      <button id="phoneAskToggle" onclick="togglePhoneAsk()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">smartphone</span> 저장할 때 폰 연락처에도 저장 묻기: <b>${_phoneAskOn() ? '켜짐' : '꺼짐'}</b></button>
+      <button onclick="sendAllToPhone()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">contact_phone</span> 전화번호 있는 명함 전부 폰 연락처로 보내기</button>
+      <button onclick="exportCardsCsv()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.15);background:#fff;color:#102C77;font-size:13px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:12px;"><span class="ms">ios_share</span> 내 명함 전체 엑셀(CSV)로 내보내기</button>
       <div style="text-align:center;margin-bottom:12px;">
         <a href="./terms.html" target="_blank" style="color:#5b7bb0;text-decoration:underline;font-size:12px;">이용약관</a>
         <span style="color:#cbd5e1;margin:0 6px;">·</span>
@@ -891,7 +895,7 @@ window.openAccountModal = function() {
       </button>
       <button onclick="confirmDeleteAccount()"
         style="width:100%;padding:14px;border-radius:12px;border:none;background:rgba(200,16,46,0.08);color:#C8102E;font-size:15px;font-weight:600;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:16px;">
-        🗑️ 계정 삭제
+        <span class="ms">delete</span> 계정 삭제
       </button>
       <button onclick="document.getElementById('accountModal').remove()"
         style="width:100%;padding:12px;border-radius:12px;border:none;background:transparent;color:#aaa;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
@@ -909,7 +913,7 @@ window.togglePhoneAsk = function() {
   const on = !_phoneAskOn();
   try { localStorage.setItem(CB_PHONE_ASK_KEY, on ? 'on' : 'off'); } catch(e) {}
   const b = document.getElementById('phoneAskToggle');
-  if(b) b.innerHTML = '📱 저장할 때 폰 연락처에도 저장 묻기: <b>' + (on ? '켜짐' : '꺼짐') + '</b>';
+  if(b) b.innerHTML = '<span class="ms">smartphone</span> 저장할 때 폰 연락처에도 저장 묻기: <b>' + (on ? '켜짐' : '꺼짐') + '</b>';
 };
 // 예전에 저장한 명함도 한 번에 폰으로 (연락처 앱이 같은 번호를 합치거나 중복을 알려줌)
 window.sendAllToPhone = function() {
@@ -951,7 +955,7 @@ window.confirmDeleteAccount = function() {
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   modal.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;text-align:center;">
-      <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+      <div style="font-size:40px;margin-bottom:12px;"><span class="ms">warning</span></div>
       <div style="font-size:17px;font-weight:800;color:#1a1a1a;margin-bottom:10px;">계정을 삭제할까요?</div>
       <div style="font-size:13px;color:#666;line-height:1.8;margin-bottom:24px;">
         저장된 <b>명함 전체</b>와 <b>계정 정보</b>가<br>
@@ -990,7 +994,7 @@ window.executeDeleteAccount = async function() {
     const t = await user.getIdTokenResult();
     if(Date.now() - Date.parse(t.authTime) > 4 * 60 * 1000) { await relogin(); return; }   // 서버는 10분까지 허용, 화면은 여유를 두고 4분
   } catch(e) {}
-  showToast('⏳ 계정 삭제 중...', 30000);
+  showToast('계정 삭제 중...', 30000);
   try {
     const cardsSnap = await db.collection('users').doc(uid).collection('cards').get();
     await Promise.allSettled(cardsSnap.docs.filter(d => d.data().image).map(d => storage.ref('users/' + uid + '/cards/' + d.id + '.jpg').delete()));
@@ -1025,14 +1029,14 @@ function renderApp() {
       </div>
       <div class="search-wrap">
         <input class="search-input" id="searchInput" placeholder="기억나는 조각을 띄어쓰기로: 인테리어 해운대" oninput="onSearch(this.value)">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon"><span class="ms">search</span></span>
       </div>
       <div id="refineChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"></div>
     </div>
     <div id="movedBanner" style="display:none">
       <div class="add-home-banner">
         <div>
-          <b>📢 카드북 주소가 바뀌었어요</b>
+          <b><span class="ms">campaign</span> 카드북 주소가 바뀌었어요</b>
           예전 아이콘은 지우고 새로 추가해 주세요. 명함은 그대로예요
         </div>
         <button class="add-home-btn" onclick="doAddToHome()">새로 추가</button>
@@ -1042,7 +1046,7 @@ function renderApp() {
     <div id="addHomeBanner" style="display:none">
       <div class="add-home-banner">
         <div>
-          <b>📱 홈화면에 추가하기</b>
+          <b><span class="ms">smartphone</span> 홈화면에 추가하기</b>
           다음부턴 아이콘으로 바로 열 수 있어요
         </div>
         <button class="add-home-btn" onclick="doAddToHome()">추가</button>
@@ -1054,7 +1058,7 @@ function renderApp() {
     <div id="homeView" style="display:none"></div>
     <div id="cardsView">
     <div class="sort-row"><button class="sort-pick" id="sortPickBtn" onclick="openSortMenu()"><span id="sortPickLabel">정렬 · 이름</span><small>바꾸기 ▾</small></button>
-      <button class="sort-pick" style="margin-top:8px;" onclick="openBulkPhoneSave()"><span>📇 폰 연락처로 한꺼번에 저장</span><small>고르기 ▾</small></button></div>
+      <button class="sort-pick" style="margin-top:8px;" onclick="openBulkPhoneSave()"><span><span class="ms">contact_phone</span> 폰 연락처로 한꺼번에 저장</span><small>고르기 ▾</small></button></div>
     <div id="tagBar"></div>
     <div class="count-bar"><span><span class="count-label">CARDS</span> <span class="count-num" id="countNum">0</span></span></div>
     <div class="card-wrap">
@@ -1091,7 +1095,7 @@ window.openMembersModal = async function() {
     <div style="padding:18px 20px 14px;border-bottom:1px solid rgba(3,91,254,0.12);display:flex;align-items:center;gap:12px;">
       <button onclick="document.getElementById('membersModal').remove()" style="border:none;background:none;font-size:22px;cursor:pointer;color:#102C77;">←</button>
       <div style="flex:1;">
-        <div style="font-size:17px;font-weight:800;color:#102C77;">🤝 멤버 명부에서 추가</div>
+        <div style="font-size:17px;font-weight:800;color:#102C77;"><span class="ms">handshake</span> 멤버 명부에서 추가</div>
         <div style="font-size:12px;color:#64748b;margin-top:2px;">원하는 멤버를 골라 내 카드북에 담으세요</div>
       </div>
       ${isAdmin() ? '<button onclick="openMemberPicker()" style="border:none;background:#102C77;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;">+ 등록</button>' : ''}
@@ -1350,7 +1354,7 @@ function renderCards(cards) {
   if(countEl) countEl.textContent = cards.length;
 
   if(cards.length === 0) {
-    if((window._searchTerms||[]).length) { list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">검색 결과가 없어요</div><div class="empty-desc">단어를 하나 빼거나 짧게 줄여보세요<br>예: "인테리어 해운대" → "인테리어"</div></div>`; return; }
+    if((window._searchTerms||[]).length) { list.innerHTML = `<div class="empty-state"><div class="empty-icon"><span class="ms">search</span></div><div class="empty-title">검색 결과가 없어요</div><div class="empty-desc">단어를 하나 빼거나 짧게 줄여보세요<br>예: "인테리어 해운대" → "인테리어"</div></div>`; return; }
     if(favOnly) { list.innerHTML = `<div class="empty-state"><div class="empty-icon">${ci('star',1)}</div><div class="empty-title">즐겨찾기한 카드가 없어요</div><div class="empty-desc">카드 오른쪽 위의 ☆를 누르면<br>여기에 모여요.</div></div>`; return; }
     list.innerHTML = `<div class="empty-state"><div class="empty-icon">${ci('cards',1)}</div><div class="empty-title">저장된 명함이 없어요</div><div class="empty-desc">명함 페이지에서<br>"명함 저장하기" 버튼을 눌러 추가하세요.</div></div>`;
     return;
@@ -1383,7 +1387,7 @@ function renderCards(cards) {
 
     if(isFav) {
       if(!favHeaderDone) {
-        html += `<div class="alpha-divider">⭐ 즐겨찾기</div>`;
+        html += `<div class="alpha-divider"><span class="ms">star</span> 즐겨찾기</div>`;
         favHeaderDone = true;
       }
     } else if(_upd) {
@@ -1408,7 +1412,7 @@ function renderCards(cards) {
       <div class="card-main">
         <div class="card-avatar">${avatarHtml}</div>
         <div class="card-info">
-          <div class="card-name">${_cbEsc(card.name)||'이름 없음'}${_upd?'<span class="upd-badge">NEW</span>':''}<button class="info-edit-btn" onclick="toggleInfoEdit(this)" aria-label="명함 정보 수정">✏️</button></div>
+          <div class="card-name">${_cbEsc(card.name)||'이름 없음'}${_upd?'<span class="upd-badge">NEW</span>':''}<button class="info-edit-btn" onclick="toggleInfoEdit(this)" aria-label="명함 정보 수정"><span class="ms">edit</span></button></div>
           <div class="info-edit" data-doc="${_cbEsc(card.docId)}">
             <input class="ie-en" value="${_cbEsc(card.nameEn)}" placeholder="영문 이름" maxlength="60">
             <input class="ie-co" value="${_cbEsc(card.company)}" placeholder="소속·회사" maxlength="60">
@@ -1422,28 +1426,28 @@ function renderCards(cards) {
           ${card.nameEn?`<div class="card-name-en">${_cbEsc(card.nameEn)}</div>`:''}
           ${card.company?`<div class="card-company">${_cbEsc(card.company)}</div>`:''}
           ${card.industry?`<div class="card-company" style="opacity:.75">${_cbEsc(card.industry)}</div>`:''}
-          ${card.chapter?`<div class="card-chapter">📍 ${_cbEsc(card.chapter)}</div>`:''}
-          ${card.metPlace?`<div class="card-chapter">🤝 ${_cbEsc(card.metPlace)}</div>`:''}
+          ${card.chapter?`<div class="card-chapter"><span class="ms">location_on</span> ${_cbEsc(card.chapter)}</div>`:''}
+          ${card.metPlace?`<div class="card-chapter"><span class="ms">handshake</span> ${_cbEsc(card.metPlace)}</div>`:''}
           ${bniHtml}
           ${cbxCardChips(card)}
         </div>
         <button class="fav-btn${card.favorite?' on':''}" onclick="toggleFavorite(${_cbJs(card.docId)})" aria-label="${card.favorite?'즐겨찾기 해제':'즐겨찾기 추가'}" aria-pressed="${card.favorite?'true':'false'}">${card.favorite?'★':'☆'}</button>
       </div>
-      ${(window._searchTerms||[]).length ? (() => { const sn = _matchSnippet(card, window._searchTerms); return sn ? `<div style="font-size:12px;color:var(--muted);line-height:1.5;padding:6px 0 0;border-top:1px dashed var(--border);margin-top:8px">🔎 ${sn}</div>` : ''; })() : ''}
+      ${(window._searchTerms||[]).length ? (() => { const sn = _matchSnippet(card, window._searchTerms); return sn ? `<div style="font-size:12px;color:var(--muted);line-height:1.5;padding:6px 0 0;border-top:1px dashed var(--border);margin-top:8px"><span class="ms">search</span> ${sn}</div>` : ''; })() : ''}
       ${_upd?`<div class="upd-banner">
-        <div class="upd-banner-txt">📣 ${_cbEsc(_upd.notice)||'명함이 업데이트됐어요!'}<span class="upd-date">${_cbEsc((_upd.updatedAt||'').slice(0,10))}</span></div>
+        <div class="upd-banner-txt"><span class="ms">campaign</span> ${_cbEsc(_upd.notice)||'명함이 업데이트됐어요!'}<span class="upd-date">${_cbEsc((_upd.updatedAt||'').slice(0,10))}</span></div>
         <button class="upd-ok" onclick="ackCardUpdate(${_cbJs(card.docId)},${_cbJs(_upd.updatedAt)})">확인</button>
       </div>`:''}
       <div class="card-actions">
         ${card._mandu?`<a href="${CB_MANDU_BASE}${encodeURIComponent(card._mandu)}" target="_blank" rel="noopener" class="act-btn act-mandu">🥟 만두로 연락하기</a>`:''}
-        ${card.phone?`<a href="${_cbEsc(safeUrl('tel:' + String(card.phone).replace(/[^0-9+#*,;-]/g,'')))}" class="act-btn act-call" onclick="updateLastContact(${_cbJs(card.docId)})">📞 전화하기</a>`:''}
-        ${card.phone?`<button class="act-btn act-vcf" onclick="saveToPhoneContacts(${_cbJs(card.docId)})">📇 연락처 저장</button>`:''}
-        ${card.url?`<a href="${_cbEsc(safeUrl(card.url))}" target="_blank" rel="noopener" class="act-btn act-view">🔗 비즈홈</a>`:''}
-        ${card.image?`<a href="${_cbEsc(safeUrl(card.image))}" target="_blank" rel="noopener" class="act-btn act-view">🖼️ 명함</a>`:''}
-        <button class="act-btn act-intro" onclick="openIntro(${_cbJs(card.docId)})">🤝 소개하기</button>
-        <button class="act-btn act-follow" onclick="openFollow(${_cbJs(card.docId)})">⏰ 다시 연락</button>
+        ${card.phone?`<a href="${_cbEsc(safeUrl('tel:' + String(card.phone).replace(/[^0-9+#*,;-]/g,'')))}" class="act-btn act-call" onclick="updateLastContact(${_cbJs(card.docId)})"><span class="ms">call</span> 전화하기</a>`:''}
+        ${card.phone?`<button class="act-btn act-vcf" onclick="saveToPhoneContacts(${_cbJs(card.docId)})"><span class="ms">contact_phone</span> 연락처 저장</button>`:''}
+        ${card.url?`<a href="${_cbEsc(safeUrl(card.url))}" target="_blank" rel="noopener" class="act-btn act-view"><span class="ms">link</span> 비즈홈</a>`:''}
+        ${card.image?`<a href="${_cbEsc(safeUrl(card.image))}" target="_blank" rel="noopener" class="act-btn act-view"><span class="ms">image</span> 명함</a>`:''}
+        <button class="act-btn act-intro" onclick="openIntro(${_cbJs(card.docId)})"><span class="ms">handshake</span> 소개하기</button>
+        <button class="act-btn act-follow" onclick="openFollow(${_cbJs(card.docId)})"><span class="ms">alarm</span> 다시 연락</button>
         <button class="act-btn act-share" data-doc-id="${_cbEsc(card.docId)}" onclick="shareCardById(this.dataset.docId)">${ci('share')} 전달하기</button>
-        <button class="act-btn act-del" data-doc-id="${_cbEsc(card.docId)}" onclick="deleteCard(this.dataset.docId)">🗑️ 삭제하기</button>
+        <button class="act-btn act-del" data-doc-id="${_cbEsc(card.docId)}" onclick="deleteCard(this.dataset.docId)"><span class="ms">delete</span> 삭제하기</button>
       </div>
       ${cbxIntroHtml(card)}
       <button class="crm-toggle" onclick="toggleCRM(this)">
@@ -1794,7 +1798,7 @@ window.openBannerStats = async function() {
     const modal = document.createElement('div');
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
     modal.innerHTML = '<div style="background:#fff;border-radius:20px;padding:24px 20px;width:100%;max-width:360px;">'
-      + '<div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;">📊 배너 클릭 통계</div>'
+      + '<div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;"><span class="ms">bar_chart</span> 배너 클릭 통계</div>'
       + '<div style="font-size:12px;color:#64748b;margin-bottom:14px;">집계 시작 이후 · 로그인한 사용자 기준</div>'
       + '<table style="width:100%;border-collapse:collapse;font-size:13px;color:#102C77;">'
       + '<tr style="color:#64748b;font-size:12px;"><td></td><td style="text-align:right;padding:4px 0;">총 클릭</td><td style="text-align:right;">누른 사람</td></tr>'
@@ -1872,12 +1876,12 @@ function renderHome() {
         <div class="home-stat" onclick="showView('cards')" style="cursor:pointer"><div class="home-stat-num">${allCards.length}</div><div class="home-stat-label">명함</div></div>
         ${cbxHomeStats()}
       </div>
-      <button class="home-hero-btn" onclick="${myDicaUrl ? 'showMyQR()' : 'goMyCard()'}">${myDicaUrl ? ci('qr') + ' 내 명함 QR 보여주기' : '✨ 내 디지털 명함 만들기 · 등록'}</button>
+      <button class="home-hero-btn" onclick="${myDicaUrl ? 'showMyQR()' : 'goMyCard()'}">${myDicaUrl ? ci('qr') + ' 내 명함 QR 보여주기' : '<span class="ms">auto_awesome</span> 내 디지털 명함 만들기 · 등록'}</button>
     </div>
     ${cbxHomeFollow()}
     ${!myDicaUrl ? `    <div class="home-ac">
       <a class="home-ac-main" href="https://jinjjabg-hub.github.io/autocard/" target="_blank" rel="noopener" onclick="trackBanner('dica')">
-        <span class="home-ac-ico">✨</span>
+        <span class="home-ac-ico"><span class="ms">auto_awesome</span></span>
         <span class="home-ac-txt"><b>${myDicaUrl ? '디지털 명함 만들기' : '내 디지털 명함 만들기'}</b><small>무료로 시작 · 1분 완성 · 받은 사람은 카드북에 저장</small></span>
       </a>
       <button type="button" class="home-ac-share" onclick="shareAutocard()">${ci('refer')}<span>추천</span></button>
@@ -2051,10 +2055,10 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
         <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   } else if(isIOS && !isSafari) {
     // iOS 크롬 등
@@ -2065,17 +2069,17 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
         <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   } else if(_deferredInstall) {
     // 안드로이드 — 네이티브 설치
     stepsEl.innerHTML = `
       <div class="install-step"><div class="install-step-num">✓</div><div class="install-step-text">버튼 하나로 바로 설치돼요!</div></div>
     `;
-    mainBtn.textContent = '📲 지금 바로 설치하기';
+    mainBtn.textContent = '지금 바로 설치하기';
     mainBtn.onclick = doInstall;
   } else {
     // 기타 — 브라우저 메뉴 안내
@@ -2085,10 +2089,10 @@ function showInstallPopup() {
     `;
     stepsEl.innerHTML += `
       <div style="margin-top:14px;background:rgba(255,201,0,0.12);border:1px solid rgba(255,201,0,0.3);border-radius:10px;padding:11px 13px;">
-        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;">💬 카카오톡으로 보셨나요?</p>
+        <p style="font-size:12px;color:#102C77;font-weight:700;margin-bottom:4px;"><span class="ms">chat</span> 카카오톡으로 보셨나요?</p>
         <p style="font-size:12px;color:#3b4a63;line-height:1.7;">우측 하단 <b>···</b> → <b>다른 브라우저로 열기</b><br>→ 크롬 선택 후 위 방법으로 설치하세요</p>
       </div>`;
-    mainBtn.textContent = '✅ 확인했어요!';
+    mainBtn.textContent = '확인했어요!';
     mainBtn.onclick = closeInstallPopup;
   }
 
@@ -2118,12 +2122,12 @@ function _showKakaoInChrome() {
   overlay.innerHTML = `
     <div style="background:#102C77;border-radius:24px 24px 0 0;padding:28px 24px 44px;width:100%;max-width:430px;border-top:1px solid rgba(254,229,0,0.3);">
       <div style="text-align:center;margin-bottom:20px;">
-        <div style="font-size:32px;margin-bottom:8px;">⚠️</div>
+        <div style="font-size:32px;margin-bottom:8px;"><span class="ms">warning</span></div>
         <div style="font-size:17px;font-weight:800;color:#FEE500;margin-bottom:6px;">카카오톡에서는 저장이 안돼요</div>
         <div style="font-size:13px;color:rgba(240,232,216,0.6);line-height:1.7;">크롬 브라우저에서 열어주세요</div>
       </div>
       <div style="background:rgba(254,229,0,0.08);border:1px solid rgba(254,229,0,0.2);border-radius:14px;padding:16px;margin-bottom:20px;">
-        <div style="font-size:12px;font-weight:700;color:#FEE500;margin-bottom:10px;">📌 방법</div>
+        <div style="font-size:12px;font-weight:700;color:#FEE500;margin-bottom:10px;"><span class="ms">push_pin</span> 방법</div>
         <div style="font-size:13px;color:rgba(240,232,216,0.85);line-height:2.1;">
           1️⃣ 우측 하단 <b style="color:#fff">···</b> 탭<br>
           2️⃣ <b style="color:#fff">다른 브라우저로 열기</b> 선택<br>
@@ -2361,7 +2365,7 @@ function showInstallGuide() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:20px';
   overlay.innerHTML = `
     <div style="background:#f6f8fc;border-radius:20px;padding:28px 24px;width:100%;max-width:390px;text-align:center">
-      <div style="font-size:36px;margin-bottom:12px">📱</div>
+      <div style="font-size:36px;margin-bottom:12px"><span class="ms">smartphone</span></div>
       <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:10px">홈화면에 추가하기</div>
       <div style="font-size:15px;color:#3b4a63;line-height:1.7;margin-bottom:20px">${msg}</div>
       <button onclick="this.closest('body > div').remove()" style="background:#102C77;color:#f6f8fc;border:none;border-radius:12px;padding:13px 32px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif">확인</button>
@@ -2469,7 +2473,7 @@ function _contactSteps(fileName) {
   m.id = 'contactSteps';
   m.style.cssText = "position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;";
   m.innerHTML = '<div style="background:#fff;color:#222;width:100%;max-width:430px;border-radius:20px 20px 0 0;padding:24px 22px 32px;text-align:left;">'
-    + '<div style="font-size:17px;font-weight:800;margin-bottom:14px;">📞 연락처 저장 2단계</div>'
+    + '<div style="font-size:17px;font-weight:800;margin-bottom:14px;"><span class="ms">call</span> 연락처 저장 2단계</div>'
     + '<div style="font-size:15px;line-height:1.9;"><b>①</b> <b style="color:#102C77;">' + f + '</b> 를 누르세요<br>'
     + '<span style="font-size:13px;color:#777;line-height:1.7;display:block;margin:2px 0 6px 22px;">"다시 다운로드?" 창이 뜨면 → 창 안의 파란 글씨 파일명<br>창이 안 뜨면 → 화면 위·아래 알림의 파일명</span>'
     + '<b>②</b> 연락처 앱이 열리면 <b style="color:#102C77;">[저장]</b></div>'
@@ -2495,7 +2499,7 @@ window.openBulkPhoneSave = function() {
   m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Paperlogy","Noto Sans KR",sans-serif;';
   m.innerHTML = `
     <div style="background:#fff;border-radius:20px;padding:22px;width:100%;max-width:380px;max-height:88vh;display:flex;flex-direction:column;">
-      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;">📇 폰 연락처로 한꺼번에 저장</div>
+      <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:4px;"><span class="ms">contact_phone</span> 폰 연락처로 한꺼번에 저장</div>
       <div style="font-size:12px;color:#64748b;margin-bottom:10px;">고른 명함이 파일 하나로 묶여요. 파일을 열면 연락처 앱이 한 번에 추가해요</div>
       <select id="bpChapter" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.18);font-size:13px;margin-bottom:8px;">
         <option value="">전체 (${withPhone.length}명)</option>
@@ -2552,17 +2556,17 @@ function askPhoneSave(docIds) {
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;';
     modal.innerHTML = `
       <div style="background:#f6f8fc;border-radius:20px 20px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;text-align:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;">
-        <div style="font-size:32px;margin-bottom:8px;">📱</div>
+        <div style="font-size:32px;margin-bottom:8px;"><span class="ms">smartphone</span></div>
         <div style="font-size:17px;font-weight:800;color:#102C77;margin-bottom:8px;">${who}을 폰 연락처에도 저장할까요?</div>
         <div style="font-size:12px;color:#5b7bb0;line-height:1.7;margin-bottom:18px;">전화 올 때 이름이 뜨고,<br>카톡 <b>자동 친구 추가</b>가 켜져 있으면 카톡 친구에도 바로 떠요</div>
-        <button data-pa="save" style="width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;">📇 폰 연락처에 저장</button>
+        <button data-pa="save" style="width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#f6f8fc;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;"><span class="ms">contact_phone</span> 폰 연락처에 저장</button>
         <button data-pa="later" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:transparent;color:#5b7bb0;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;">다음에</button>
         <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;">
           <a data-pa="howto" style="color:#5b7bb0;text-decoration:underline;cursor:pointer;">카톡 자동 친구 추가 켜는 법</a>
           <a data-pa="never" style="color:#64748b;text-decoration:underline;cursor:pointer;">다시 묻지 않기</a>
         </div>
         <div data-pa-howto style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:#fff;text-align:left;font-size:12px;color:#334155;line-height:1.8;">
-          카카오톡 → 오른쪽 위 <b>⚙️ 설정</b> → <b>친구</b> → <b>자동 친구 추가</b> 켜기<br>
+          카카오톡 → 오른쪽 위 <b><span class="ms">settings</span> 설정</b> → <b>친구</b> → <b>자동 친구 추가</b> 켜기<br>
           <span style="color:#64748b">상대가 카톡에 같은 번호로 가입돼 있어야 친구로 떠요. 이미 켜져 있으면 그대로 두면 돼요.</span>
         </div>
       </div>`;
@@ -2682,7 +2686,7 @@ function showDicaRegisterModal() {
   modal.innerHTML = `
     <div style="background:#f6f8fc;border-radius:24px 24px 0 0;width:100%;max-width:430px;max-height:92vh;overflow-y:auto;padding:24px 22px 36px;box-sizing:border-box;">
       <div style="text-align:center;margin-bottom:16px;">
-        <div style="font-size:36px;margin-bottom:6px;">👋</div>
+        <div style="font-size:36px;margin-bottom:6px;"><span class="ms">waving_hand</span></div>
         <div style="font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:17px;font-weight:800;color:#102C77;margin-bottom:6px;">본인 등록</div>
         <div style="font-size:13px;color:#5b7bb0;line-height:1.6;">내 정보와 명함을 등록하면<br>QR·명함 공유가 바로 켜져요.</div>
       </div>
@@ -2704,7 +2708,7 @@ function showDicaRegisterModal() {
       <div id="pfFreeBox" style="display:none;margin:4px 0 10px;padding:14px;border-radius:14px;background:#fff;border:1.5px dashed rgba(3,91,254,0.35);text-align:center;">
         <div style="font-size:15px;font-weight:800;color:#102C77;margin-bottom:4px;">무료 명함 만들래요?</div>
         <div style="font-size:12px;color:#5b7bb0;line-height:1.6;margin-bottom:10px;">위에 적은 정보로 채워서 시작해요 · 1분이면 완성<br>만들면 여기 내 명함으로 자동 등록돼요</div>
-        <button type="button" onclick="cbGoFreeCard()" style="width:100%;background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">✨ 무료 명함 만들기</button>
+        <button type="button" onclick="cbGoFreeCard()" style="width:100%;background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">auto_awesome</span> 무료 명함 만들기</button>
       </div>
       <button onclick="saveDicaUrl()" style="width:100%;background:#102C77;color:#f6f8fc;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin:6px 0 8px;">저장하기</button>
       <button onclick="skipDicaRegister()" style="width:100%;background:none;border:none;color:#a0a0a0;font-size:13px;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;padding:8px;">나중에 하기</button>
@@ -2729,7 +2733,7 @@ window.cbScanMyCard = async function(input) {
   const f = input.files && input.files[0]; input.value = '';
   if(!f) return;
   const txt = document.getElementById('pfScanTxt'), orig = txt ? txt.innerHTML : '';
-  if(txt) txt.textContent = '⏳ 명함 읽는 중… (5~10초)';
+  if(txt) txt.textContent = '명함 읽는 중… (5~10초)';
   try {
     const img = await new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
     const sc = Math.min(1, 1568 / Math.max(img.width, img.height));   // Claude가 읽는 최대 크기 — 이보다 작게 줄이면 작은 글씨가 뭉개짐
@@ -2841,8 +2845,8 @@ window.showMyQR = function() {
       <div style="font-size:12px;color:#5b7bb0;margin-bottom:14px;">상대방 폰 카메라로 찍으면 내 명함이 열려요</div>
       <canvas id="myQRBig" width="240" height="240" style="border-radius:12px;background:#f6f8fc;"></canvas>
       <div style="height:14px"></div>
-      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="shareMyQRLink()">📤 내 명함 링크 보내기</button>
-      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="window.open(myDicaUrl,'_blank')">🔗 내 명함 열기</button>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="shareMyQRLink()"><span class="ms">ios_share</span> 내 명함 링크 보내기</button>
+      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="window.open(myDicaUrl,'_blank')"><span class="ms">link</span> 내 명함 열기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('myQRSheet').remove()">닫기</button>
     </div>`;
   document.body.appendChild(sheet);
@@ -2890,10 +2894,10 @@ window.goMyCard = function() {
   sheet.innerHTML = `
     <div class="mycard-sheet-box">
       <div style="font-size:15px;font-weight:800;color:#102C77;margin-bottom:14px;">${ci('id')} 내 명함</div>
-      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="window.open(myDicaUrl,'_blank');document.getElementById('myCardSheet').remove();">🔗 내 명함 열기</button>
-      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="document.getElementById('myCardSheet').remove();showDicaRegisterModal()">✏️ 본인 정보${!myCards.bizhome || !myCards.autocard ? ` · ${!myCards.bizhome ? '비즈홈' : '오토명함'} 등록` : ' 수정'}</button>
-      <button class="mycard-sheet-btn" style="background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#102C77;" onclick="openNotifyUpdate()">📣 업데이트 알리기</button>
-      <button class="mycard-sheet-btn" style="background:#fff;color:#102C77;border:1.5px solid rgba(3,91,254,0.25);" onclick="document.getElementById('myCardSheet').remove();cbOpenSaveButton()">🔘 내 비즈홈에 저장 버튼 달기</button>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;" onclick="window.open(myDicaUrl,'_blank');document.getElementById('myCardSheet').remove();"><span class="ms">link</span> 내 명함 열기</button>
+      <button class="mycard-sheet-btn" style="background:#e8eefb;color:#102C77;" onclick="document.getElementById('myCardSheet').remove();showDicaRegisterModal()"><span class="ms">edit</span> 본인 정보${!myCards.bizhome || !myCards.autocard ? ` · ${!myCards.bizhome ? '비즈홈' : '오토명함'} 등록` : ' 수정'}</button>
+      <button class="mycard-sheet-btn" style="background:linear-gradient(135deg,#035BFE,#6B8BD4);color:#102C77;" onclick="openNotifyUpdate()"><span class="ms">campaign</span> 업데이트 알리기</button>
+      <button class="mycard-sheet-btn" style="background:#fff;color:#102C77;border:1.5px solid rgba(3,91,254,0.25);" onclick="document.getElementById('myCardSheet').remove();cbOpenSaveButton()"><span class="ms">radio_button_checked</span> 내 비즈홈에 저장 버튼 달기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('myCardSheet').remove()">취소</button>
     </div>`;
   document.body.appendChild(sheet);
@@ -2979,10 +2983,10 @@ window.openNotifyUpdate = function(){
   modal.onclick = (e) => { if(e.target === modal) modal.remove(); };
   modal.innerHTML = `
     <div class="mycard-sheet-box" style="border-radius:20px;margin:0 16px;">
-      <div style="font-size:15px;font-weight:800;color:#102C77;">📣 업데이트 알리기</div>
+      <div style="font-size:15px;font-weight:800;color:#102C77;"><span class="ms">campaign</span> 업데이트 알리기</div>
       <p style="font-size:12px;color:#64748b;margin:6px 0 12px;line-height:1.6;">내 명함을 저장한 모든 분의 카드북에<br><b>NEW 뱃지 + 아래 문구</b>가 표시됩니다.</p>
       <textarea id="updNoticeInput" maxlength="80" placeholder="예: 4개국어 지원이 추가됐어요! 다시 한번 열어보세요 🙌" style="width:100%;box-sizing:border-box;height:74px;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(3,91,254,0.2);font-size:13px;outline:none;resize:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;"></textarea>
-      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;margin-top:12px;" onclick="sendCardUpdate()">📣 알림 보내기</button>
+      <button class="mycard-sheet-btn" style="background:#102C77;color:#fff;margin-top:12px;" onclick="sendCardUpdate()"><span class="ms">campaign</span> 알림 보내기</button>
       <button class="mycard-sheet-btn" style="background:#f0f0f0;color:#666;margin-bottom:0;" onclick="document.getElementById('notifyUpdModal').remove()">취소</button>
     </div>`;
   document.body.appendChild(modal);
@@ -3293,9 +3297,9 @@ function openNativeCamera() {
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77">
-    <div style="font-size:17px;font-weight:800;margin-bottom:12px">📷 이렇게 찍으면 선명해요</div>
-    <div style="font-size:15px;line-height:1.8">✅ 명함과 <b>다른 색 바닥</b> 위에 놓기<br><span style="color:#64748b;font-size:12px">(흰 명함은 어두운 책상, 어두운 명함은 흰 종이 위)</span><br>
-    ✅ 폰을 <b>한 뼘(15~20cm)</b> 떨어뜨리기 — 너무 붙이면 흐려요<br>✅ 화면에서 <b>명함을 톡 눌러</b> 초점 맞추고 찍기<br><span style="color:#64748b;font-size:12px">명함 부분만 자동으로 잘라 반듯하게 펴 드려요</span></div>
+    <div style="font-size:17px;font-weight:800;margin-bottom:12px"><span class="ms">photo_camera</span> 이렇게 찍으면 선명해요</div>
+    <div style="font-size:15px;line-height:1.8"><span class="ms">check_circle</span> 명함과 <b>다른 색 바닥</b> 위에 놓기<br><span style="color:#64748b;font-size:12px">(흰 명함은 어두운 책상, 어두운 명함은 흰 종이 위)</span><br>
+    <span class="ms">check_circle</span> 폰을 <b>한 뼘(15~20cm)</b> 떨어뜨리기 — 너무 붙이면 흐려요<br><span class="ms">check_circle</span> 화면에서 <b>명함을 톡 눌러</b> 초점 맞추고 찍기<br><span style="color:#64748b;font-size:12px">명함 부분만 자동으로 잘라 반듯하게 펴 드려요</span></div>
     <button style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700">확인하고 촬영하기</button></div>`;
   d.querySelector('button').onclick = () => { try { localStorage.setItem('cbCamTip2', '1'); } catch(e) {} d.remove(); open(); };
   document.body.appendChild(d);
@@ -3386,7 +3390,7 @@ window.openPricingModal = function() {
           매달 1일 <b>${FREE_MONTHLY}장</b> 자동 충전 (이번 달 안에 써야 해요)<br>
           <b>내 비즈홈 등록 시 이미지 명함 ${DICA_OWNER_BONUS}장</b> 추가 지급 (소멸 없음)<br>
           <b>내 디지털 명함 등록 시 50장</b> 추가 지급 (1회, 소멸 없음)<br>
-          🎁 <b>내 명함이 다른 사람 카드북에 저장될 때마다 ${SAVE_REWARD}장</b> (한 달 최대 50장, 소멸 없음)
+          <span class="ms">redeem</span> <b>내 명함이 다른 사람 카드북에 저장될 때마다 ${SAVE_REWARD}장</b> (한 달 최대 50장, 소멸 없음)
         </div>
       </div>
 
@@ -3402,13 +3406,13 @@ window.openPricingModal = function() {
       <div style="background:rgba(3,91,254,0.06);border:1px solid rgba(3,91,254,0.15);border-radius:14px;padding:16px;margin:12px 0 20px;">
         <div style="font-size:12px;font-weight:700;color:#102C77;margin-bottom:8px;">1장은 언제 차감되나요?</div>
         <div style="font-size:12px;color:#3b4a63;line-height:2;">
-          ✔️ 명함 이미지를 <b>새로</b> 인식할 때만 1장<br>
-          ✔️ 이미 저장된 것과 같은 이미지는 <b>0원</b>(자동 재사용)<br>
-          ✔️ 인식이 실패하면 차감되지 않아요<br>
-          ✔️ 비즈홈·디지털 명함·링크·연락처 저장은 <b>무제한·무료</b> (장수 차감 없음)<br>
-          ✔️ 차감 순서: 이번 달 무료분 → 유료 충전분(소멸 임박순) → 그 외 무료분
+          <span class="ms">check</span> 명함 이미지를 <b>새로</b> 인식할 때만 1장<br>
+          <span class="ms">check</span> 이미 저장된 것과 같은 이미지는 <b>0원</b>(자동 재사용)<br>
+          <span class="ms">check</span> 인식이 실패하면 차감되지 않아요<br>
+          <span class="ms">check</span> 비즈홈·디지털 명함·링크·연락처 저장은 <b>무제한·무료</b> (장수 차감 없음)<br>
+          <span class="ms">check</span> 차감 순서: 이번 달 무료분 → 유료 충전분(소멸 임박순) → 그 외 무료분
         </div>
-        <div style="font-size:12px;color:#C8102E;font-weight:700;line-height:1.7;margin-top:8px;">⚠️ 유료 충전분은 구매일로부터 ${PAID_VALID_DAYS}일 동안 쓸 수 있고, 남은 장수는 소멸돼요(다음 달 이월 불가). 무료로 받은 장수는 소멸되지 않아요.</div>
+        <div style="font-size:12px;color:#C8102E;font-weight:700;line-height:1.7;margin-top:8px;"><span class="ms">warning</span> 유료 충전분은 구매일로부터 ${PAID_VALID_DAYS}일 동안 쓸 수 있고, 남은 장수는 소멸돼요(다음 달 이월 불가). 무료로 받은 장수는 소멸되지 않아요.</div>
       </div>
 
       <button onclick="document.getElementById('pricingModal').remove();openChargeModal()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#102C77;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;margin-bottom:8px;">충전하기</button>
@@ -3493,7 +3497,7 @@ async function finishPayment(paymentId, code, message, pgCode) {
     return;
   }
   if(!paymentId) return;
-  showToast('⏳ 결제 확인 중...');
+  showToast('결제 확인 중...');
   try {
     const res = await fetch(CB_WORKER_URL + '/pay/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken: await _idToken(), paymentId }) });
@@ -3658,7 +3662,7 @@ function renderOcrBatch() {
   const box = document.getElementById('scanStep4');
   const rows = _ocrBatch.map((p, i) => p._ok ? `
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,0.9)">
-      ${p._jpeg ? `<div ${p._frameBlob ? `onclick="adjustBatchCrop(${i})" style="cursor:pointer;position:relative"` : ''}><img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">${p._frameBlob ? '<div style="position:absolute;right:6px;bottom:12px;background:rgba(22,48,94,.85);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px">✂️ 영역 맞추기</div>' : ''}</div>` : ''}
+      ${p._jpeg ? `<div ${p._frameBlob ? `onclick="adjustBatchCrop(${i})" style="cursor:pointer;position:relative"` : ''}><img src="data:image/jpeg;base64,${p._jpeg}" alt="" style="width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-bottom:6px;background:#f1f5f9">${p._frameBlob ? '<div style="position:absolute;right:6px;bottom:12px;background:rgba(22,48,94,.85);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px"><span class="ms">crop</span> 영역 맞추기</div>' : ''}</div>` : ''}
       <div style="display:flex;gap:6px;margin-bottom:6px;">
         <input class="ocr-input" data-i="${i}" data-k="name" value="${_cbEsc(p.name||'')}" placeholder="이름" style="flex:1">
         <input class="ocr-input" data-i="${i}" data-k="chapter" list="chapterList" placeholder="챕터" autocomplete="off" value="${_cbEsc(p.chapter != null ? p.chapter : guessChapter(p.bni))}" style="flex:1">
@@ -3667,12 +3671,12 @@ function renderOcrBatch() {
       <input class="ocr-input" data-i="${i}" data-k="phone" value="${_cbEsc(p.phone||'')}" placeholder="전화번호" type="tel">
       <div style="font-size:12px;color:var(--muted);margin-top:6px">${_cbEsc(p.industry||'')}</div>
     </div>` : `
-    <div style="border:1px solid #fca5a5;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;color:#b91c1c">❌ 인식 실패: ${_cbEsc(p._file||'')}<br><span style="font-size:12px;opacity:.8">${_cbEsc(p._err||'')}</span></div>`).join('');
+    <div style="border:1px solid #fca5a5;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;color:#b91c1c"><span class="ms">error</span> 인식 실패: ${_cbEsc(p._file||'')}<br><span style="font-size:12px;opacity:.8">${_cbEsc(p._err||'')}</span></div>`).join('');
   const okCount = _ocrBatch.filter(p => p._ok).length;
   box.innerHTML = `
-    <div style="font-size:12px;color:#64748b;margin-bottom:12px">✏️ ${okCount}장 인식됐어요. 이름·전화만 확인하고 한 번에 저장하세요</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:12px"><span class="ms">edit</span> ${okCount}장 인식됐어요. 이름·전화만 확인하고 한 번에 저장하세요</div>
     ${rows}
-    <button class="ocr-save-btn" onclick="saveOcrBatch(this)">💾 ${okCount}장 모두 저장</button>`;
+    <button class="ocr-save-btn" onclick="saveOcrBatch(this)"><span class="ms">save</span> ${okCount}장 모두 저장</button>`;
   box.style.display = 'block';
   box.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { _ocrBatch[el.dataset.i][el.dataset.k] = el.value; });
   _ocrBatch.forEach(p => { if(p._ok && !p.chapter) p.chapter = guessChapter(p.bni); });
@@ -3686,12 +3690,12 @@ window.cbxVideo = function() {
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:340px;width:100%;padding:22px 20px;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77">
-    <div style="font-size:17px;font-weight:800;margin-bottom:12px">🎬 동영상으로 여러 장</div>
-    <div style="font-size:15px;line-height:1.8">✅ 명함을 <b>겹치지 않게</b> 탁자에 늘어놓기<br>
-    ✅ 한 화면에 <b>2~4장</b> 보이게 폰을 가까이<br>✅ 줄을 따라 <b>천천히</b> 훑기(한 줄에 5초쯤)<br>✅ 다 찍으면 영상을 그대로 고르기
+    <div style="font-size:17px;font-weight:800;margin-bottom:12px"><span class="ms">movie</span> 동영상으로 여러 장</div>
+    <div style="font-size:15px;line-height:1.8"><span class="ms">check_circle</span> 명함을 <b>겹치지 않게</b> 탁자에 늘어놓기<br>
+    <span class="ms">check_circle</span> 한 화면에 <b>2~4장</b> 보이게 폰을 가까이<br><span class="ms">check_circle</span> 줄을 따라 <b>천천히</b> 훑기(한 줄에 5초쯤)<br><span class="ms">check_circle</span> 다 찍으면 영상을 그대로 고르기
     <br><span style="color:#64748b;font-size:12px">겹쳐 찍힌 같은 명함은 한 번만 저장·차감돼요</span></div>
-    <button data-a="cam" style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700">🎥 지금 촬영하기</button>
-    <button data-a="file" style="margin-top:8px;width:100%;padding:12px;border:1.5px solid rgba(3,91,254,.25);border-radius:12px;background:#fff;color:#102C77;font-size:15px;font-weight:700">🖼️ 찍어 둔 영상 고르기</button>
+    <button data-a="cam" style="margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:700"><span class="ms">videocam</span> 지금 촬영하기</button>
+    <button data-a="file" style="margin-top:8px;width:100%;padding:12px;border:1.5px solid rgba(3,91,254,.25);border-radius:12px;background:#fff;color:#102C77;font-size:15px;font-weight:700"><span class="ms">image</span> 찍어 둔 영상 고르기</button>
     <button data-a="x" style="margin-top:6px;width:100%;padding:8px;border:0;background:none;color:#64748b;font-size:13px">닫기</button></div>`;
   d.onclick = e => {
     const a = e.target.dataset && e.target.dataset.a;
@@ -3715,7 +3719,7 @@ window.handleOcrVideo = async function(e) {
   const back = () => { step2.style.display = 'none'; document.getElementById('scanStep1').style.display = 'block'; msg.textContent = '명함 인식 중...'; sub.textContent = '잠시만 기다려주세요'; };
   let frames;
   try {
-    frames = await CardVideo.pickFrames(file, { onProgress: (i, n, label) => { msg.textContent = '🎬 ' + label; sub.textContent = Math.round(i / Math.max(1, n) * 100) + '%'; } });
+    frames = await CardVideo.pickFrames(file, { onProgress: (i, n, label) => { msg.textContent = '' + label; sub.textContent = Math.round(i / Math.max(1, n) * 100) + '%'; } });
   } catch(err) { back(); showToast('❌ ' + err.message, 3500); return; }
   const sid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const found = new Map();   // 같은 사람 → { card, frame, area, filled }
@@ -3802,12 +3806,12 @@ window.saveOcrBatch = async function(btn) {
   if(_savingBatch) return;
   const list = _ocrBatch.filter(p => p._ok && (p.name||'').trim());
   if(list.length === 0) { showToast('❌ 저장할 명함이 없어요'); return; }
-  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  const busy = _busyBtn(btn, '저장 중...'); if(!busy) return;
   _savingBatch = true;
   try {
     let n = 0, m = 0; const newIds = [];
     for(const p of list) {
-      busy(`⏳ 저장 중... ${n + m + 1} / ${list.length}`);
+      busy(`저장 중... ${n + m + 1} / ${list.length}`);
       const r = await upsertCard(cbxEventPatch({
         name: p.name.trim(), nameEn: p.nameEn||'', title: p.title||'', company: (p.company||'').trim(),
         phone: (p.phone||'').trim(), email: p.email||'', industry: p.industry||'', address: p.address||'',
@@ -3819,7 +3823,7 @@ window.saveOcrBatch = async function(btn) {
       if(r.merged) m++; else { n++; newIds.push(r.docId); }
     }
     _ocrBatch = [];   // 저장 끝난 목록은 비워서 다시 눌러도 또 저장되지 않게
-    busy('✅ 저장 완료');
+    busy('<span class="ms">check_circle</span> 저장 완료');
     document.getElementById('scanModal').style.display = 'none';
     document.getElementById('scanStep4').style.display = 'none';
     document.getElementById('scanStep1').style.display = 'block';
@@ -3853,7 +3857,7 @@ window.saveOcrCard = async function(btn) {
   if(_fd && _fd.value) card.followUp = cbxDay(Number(_fd.value));   // 저장하면서 다시 연락할 날 지정
   if(_fd) _fd.value = '';
   cbxEventPatch(card);   // 행사 모드: 만난 곳·태그 자동 기록
-  const busy = _busyBtn(btn, '⏳ 저장 중...'); if(!busy) return;
+  const busy = _busyBtn(btn, '저장 중...'); if(!busy) return;
   window._savingCard = true;
   try {
     const r = await upsertCard(card, 'scan');
@@ -4001,7 +4005,7 @@ window.pickImportFile = function() {
     try {
       info.textContent = '파일을 읽는 중…';
       const rows = await _impParseFile(f);
-      if(!rows.length) { info.textContent = '❌ 이름 열을 찾지 못했어요. 첫 줄에 "이름" 제목이 있는 파일인지 확인해주세요'; return; }
+      if(!rows.length) { info.textContent = '이름 열을 찾지 못했어요. 첫 줄에 "이름" 제목이 있는 파일인지 확인해주세요'; return; }
       const seen = new Set(), uniq = [];
       for(const r of rows) {      // 파일 안의 같은 사람(이름+전화) 중복 제거
         const key = r.name + '|' + (r.phone||'').replace(/\D/g,'');
@@ -4011,7 +4015,7 @@ window.pickImportFile = function() {
       window._impRows = uniq;
       info.innerHTML = `<b style="color:#102C77">총 ${uniq.length}명</b>을 찾았어요` + (exist ? `<br>이 중 ${exist}명은 이미 있어서 정보만 보강해요` : '');
       document.getElementById('impGo').style.display = 'block';
-    } catch(e) { info.textContent = '❌ ' + e.message; }
+    } catch(e) { info.textContent = '' + e.message; }
   };
   input.click();
 };
@@ -4035,7 +4039,7 @@ window.runImport = async function() {
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   window._impRows = null;
-  btn.disabled = false; btn.style.display = 'none'; btn.textContent = '📥 가져오기';
+  btn.disabled = false; btn.style.display = 'none'; btn.textContent = '가져오기';
   document.getElementById('impInfo').textContent = '';
   document.getElementById('scanModal').style.display = 'none';
   showToast(`✅ ${added}명 저장` + (merged ? ` · ${merged}명은 기존 명함에 합침` : '') + (failed ? ` · ${failed}명 실패` : ''));
@@ -4072,7 +4076,7 @@ window.saveContactCard = async function() {
 <!-- ===== 홈화면 추가 안내 팝업 ===== -->
 <div id="installPopup" class="install-popup" style="display:none">
   <div class="install-sheet">
-    <div class="install-icon">📲</div>
+    <div class="install-icon"><span class="ms">install_mobile</span></div>
     <div class="install-title">앱으로 설치하면 더 편해요!</div>
     <div class="install-desc">홈화면에 추가하면 다음부턴<br>아이콘 하나로 바로 열려요<br><b style="color:#102C77">앱처럼 빠르게 카드북을 불러올 수 있어요</b></div>
     <div id="installSteps"></div>
@@ -4089,7 +4093,7 @@ window.saveContactCard = async function() {
     <div class="dica-sub" id="dicaSub"></div>
     <div class="dica-company" id="dicaCompany"></div>
     <p style="font-size:12px;color:#64748b;text-align:center;margin-bottom:20px;line-height:1.6">이 명함을 카드북에 저장할까요?</p>
-    <button class="dica-save-btn" onclick="confirmDicaSave()">💾 저장하기</button>
+    <button class="dica-save-btn" onclick="confirmDicaSave()"><span class="ms">save</span> 저장하기</button>
     <button class="dica-cancel-btn" onclick="document.getElementById('dicaPopup').style.display='none'">취소</button>
   </div>
 </div>
@@ -4101,13 +4105,13 @@ window.saveContactCard = async function() {
     <!-- 탭 선택 -->
     <div style="display:flex;gap:6px;margin-bottom:20px;">
       <button id="tabScan" onclick="switchScanTab('scan')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#102C77;color:#f6f8fc;">🖼️ 이미지</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:none;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#102C77;color:#f6f8fc;"><span class="ms">image</span> 이미지</button>
       <button id="tabContact" onclick="switchScanTab('contact')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;">📋 연락처</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">contacts</span> 연락처</button>
       <button id="tabLink" onclick="switchScanTab('link')"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;">🔗 링크</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">link</span> 링크</button>
       <button id="tabRoster" onclick="document.getElementById('scanModal').style.display='none';openGroups()"
-        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;">👥 모임</button>
+        style="flex:1;padding:10px 4px;border-radius:10px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#102C77;"><span class="ms">group</span> 모임</button>
     </div>
 
     <!-- ===== 이미지로 추가 탭 ===== -->
@@ -4116,10 +4120,10 @@ window.saveContactCard = async function() {
       <div id="scanStep1">
         <div class="scan-btn-row">
           <button class="scan-action-btn gal" onclick="triggerGallery()">
-            <span class="bi">🖼️</span>갤러리 선택
+            <span class="bi"><span class="ms">image</span></span>갤러리 선택
           </button>
           <button class="scan-action-btn cam" id="camScanBtn" onclick="triggerCamera()" style="display:none">
-            <span class="bi">📷</span>카메라 촬영
+            <span class="bi"><span class="ms">photo_camera</span></span>카메라 촬영
           </button>
         </div>
         <div style="text-align:center;margin:-4px 0 10px"><button onclick="triggerAppCamera()" style="background:none;border:0;color:#035BFE;font-size:12px;text-decoration:underline;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif">테두리 안내 카메라로 찍기(베타)</button></div>
@@ -4131,8 +4135,8 @@ window.saveContactCard = async function() {
           <div class="ocr-label">행사 모드 (선택)</div>
           <input class="ocr-input" id="eventName" maxlength="30" placeholder="행사·모임 이름 (예: 11월 부산 박람회)" oninput="cbxSetEvent(this.value)" autocomplete="off"/>
           <div style="font-size:12px;color:#64748b;margin:6px 0 10px;line-height:1.6">적어 두면 오늘 넣는 명함마다 <b>만난 곳</b>과 <b>태그</b>로 자동 기록돼요</div>
-          <button onclick="cbxBurst()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">📸 연속 촬영 → 한꺼번에 인식</button>
-          <button onclick="cbxVideo()" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;">🎬 동영상으로 여러 장 한 번에 (베타)</button>
+          <button onclick="cbxBurst()" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">burst_mode</span> 연속 촬영 → 한꺼번에 인식</button>
+          <button onclick="cbxVideo()" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.25);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;"><span class="ms">movie</span> 동영상으로 여러 장 한 번에 (베타)</button>
         </div>
       </div>
       <!-- 단계2: OCR 처리 중 -->
@@ -4146,7 +4150,7 @@ window.saveContactCard = async function() {
       <!-- 단계3: 결과 확인 -->
       <div id="scanStep3" style="display:none">
         <img id="ocrPreview" class="ocr-preview" src="" alt="명함 미리보기"/>
-        <div style="font-size:12px;color:#7c4a03;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.6">🔍 <b>AI가 읽은 내용이에요.</b> 저장 전에 명함과 한 번 확인해 주세요.<br><span style="font-size:12px">특히 <b>한글·영어가 섞인 글자</b>를 봐 주세요. <span style="background:#fde68a;padding:0 4px;border-radius:4px">노란 칸</span>은 AI가 자신 없거나 형식이 이상한 칸이에요.</span></div>
+        <div style="font-size:12px;color:#7c4a03;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.6"><span class="ms">search</span> <b>AI가 읽은 내용이에요.</b> 저장 전에 명함과 한 번 확인해 주세요.<br><span style="font-size:12px">특히 <b>한글·영어가 섞인 글자</b>를 봐 주세요. <span style="background:#fde68a;padding:0 4px;border-radius:4px">노란 칸</span>은 AI가 자신 없거나 형식이 이상한 칸이에요.</span></div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="ocrName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">영문 이름</div><input class="ocr-input" id="ocrNameEn" placeholder="Name in English"/></div>
         <div class="ocr-field"><div class="ocr-label">직함</div><input class="ocr-input" id="ocrTitle" placeholder="직함"/></div>
@@ -4164,7 +4168,7 @@ window.saveContactCard = async function() {
           <div class="ocr-label">다시 연락 알림 (선택)</div>
           <select class="ocr-input" id="ocrFollow"><option value="">알림 없음</option><option value="1">내일</option><option value="3">3일 뒤</option><option value="7">1주 뒤</option><option value="14">2주 뒤</option><option value="30">1달 뒤</option></select>
         </div>
-        <button class="ocr-save-btn" onclick="saveOcrCard(this)">💾 명함 저장</button>
+        <button class="ocr-save-btn" onclick="saveOcrCard(this)"><span class="ms">save</span> 명함 저장</button>
       </div>
       <!-- 단계4: 여러 장 결과 -->
       <div id="scanStep4" style="display:none"></div>
@@ -4175,12 +4179,12 @@ window.saveContactCard = async function() {
       <!-- 단계A: 가져오기 버튼 -->
       <div id="contactStep1">
         <div style="text-align:center;padding:16px 0 20px;">
-          <div style="font-size:48px;margin-bottom:12px;">📋</div>
+          <div style="font-size:48px;margin-bottom:12px;"><span class="ms">list_alt</span></div>
           <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:8px;">핸드폰 연락처 가져오기</div>
           <div style="font-size:12px;color:#64748b;line-height:1.7;margin-bottom:24px;">핸드폰 연락처에서 바로 가져와요<br>선택한 사람만 카드북에 추가돼요<br><b style="color:#C8102E">※ 안드로이드 크롬만 지원</b></div>
           <button onclick="importContacts()"
             style="width:100%;padding:15px;border-radius:14px;border:none;background:#102C77;color:#f6f8fc;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
-            📋 연락처 불러오기
+            <span class="ms">contacts</span> 연락처 불러오기
           </button>
           <p style="font-size:12px;color:#64748b;margin-top:12px;line-height:1.6">
             ※ 안드로이드 크롬에서 작동해요<br>iOS는 수동 입력을 이용해주세요
@@ -4188,20 +4192,20 @@ window.saveContactCard = async function() {
         </div>
       <!-- 파일로 한 번에 가져오기 -->
       <div style="border-top:1px solid #e2e8f0;margin-top:20px;padding-top:20px;">
-        <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;">📥 엑셀·CSV·연락처 파일로 한 번에 가져오기</div>
+        <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;"><span class="ms">download</span> 엑셀·CSV·연락처 파일로 한 번에 가져오기</div>
         <div style="font-size:12px;color:#64748b;line-height:1.7;margin-bottom:12px;">리멤버 등 쓰던 명함 앱에서 <b>엑셀로 내려받은 파일</b>을 올리면<br>이름·회사·직함·전화·이메일이 한 번에 들어와요<br>아이폰·안드로이드 모두 가능해요 (.xlsx .csv .vcf)</div>
         <input class="ocr-input" id="impChapter" list="chapterList" placeholder="모임·챕터 (선택, 예: 동아리)" autocomplete="off" style="margin-bottom:10px;"/>
         <button onclick="pickImportFile()"
           style="width:100%;padding:15px;border-radius:14px;border:none;background:#102C77;color:#f6f8fc;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
-          📂 파일 선택
+          <span class="ms">folder_open</span> 파일 선택
         </button>
         <div id="impInfo" style="font-size:13px;color:#64748b;margin-top:12px;line-height:1.7;text-align:center;"></div>
-        <button id="impGo" onclick="runImport()" style="display:none;width:100%;margin-top:8px;padding:15px;border-radius:14px;border:none;background:#C8102E;color:#fff;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">📥 가져오기</button>
+        <button id="impGo" onclick="runImport()" style="display:none;width:100%;margin-top:8px;padding:15px;border-radius:14px;border:none;background:#C8102E;color:#fff;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;"><span class="ms">download</span> 가져오기</button>
       </div>
       </div>
       <!-- 단계B: 선택된 연락처 확인 -->
       <div id="contactStep2" style="display:none">
-        <div style="font-size:12px;color:#64748b;margin-bottom:14px;">✏️ 정보를 확인·수정 후 저장하세요</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:14px;"><span class="ms">edit</span> 정보를 확인·수정 후 저장하세요</div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="ctName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">전화번호</div><input class="ocr-input" id="ctPhone" placeholder="010-0000-0000" type="tel"/></div>
         <div class="ocr-field"><div class="ocr-label">이메일</div><input class="ocr-input" id="ctEmail" placeholder="email@example.com" type="email"/></div>
@@ -4211,7 +4215,7 @@ window.saveContactCard = async function() {
           <div class="ocr-label">챕터</div>
           <input class="ocr-input" id="ctChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off"/>
         </div>
-        <button class="ocr-save-btn" onclick="saveContactCard()">💾 저장하기</button>
+        <button class="ocr-save-btn" onclick="saveContactCard()"><span class="ms">save</span> 저장하기</button>
         <button onclick="document.getElementById('contactStep1').style.display='block';document.getElementById('contactStep2').style.display='none';"
           style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 선택</button>
       </div>
@@ -4222,7 +4226,7 @@ window.saveContactCard = async function() {
       <!-- 단계1: 링크+내용 입력 -->
       <div id="linkStep1">
         <div style="text-align:center;padding:6px 0 14px;">
-          <div style="font-size:40px;margin-bottom:8px;">🔗</div>
+          <div style="font-size:40px;margin-bottom:8px;"><span class="ms">link</span></div>
           <div style="font-size:15px;font-weight:700;color:#102C77;margin-bottom:6px;">디지털 명함 링크로 추가</div>
           <div style="font-size:12px;color:#64748b;line-height:1.7;">🟢 <b>비즈홈·디지털 명함 링크</b>는 주소만 넣으면 자동으로 읽어와요<br>⚪ <b>그 외 링크</b>는 내용을 붙여넣어야 정보가 채워져요</div>
         </div>
@@ -4231,11 +4235,11 @@ window.saveContactCard = async function() {
           <div class="ocr-label">명함 내용 붙여넣기 (비즈홈·디지털 명함 링크면 생략 가능)</div>
           <textarea id="lkText" placeholder="비즈홈·디지털 명함이 아닌 링크라면: 명함 페이지에서 전체선택 → 복사 → 여기에 붙여넣기" style="width:100%;min-height:110px;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(3,91,254,0.2);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;resize:vertical;outline:none;background:#fff;color:#102C77;"></textarea>
         </div>
-        <button class="ocr-save-btn" onclick="parseLinkCard()">✨ 정보 자동 추출</button>
+        <button class="ocr-save-btn" onclick="parseLinkCard()"><span class="ms">auto_awesome</span> 정보 자동 추출</button>
       </div>
       <!-- 단계2: 추출 결과 확인 -->
       <div id="linkStep2" style="display:none">
-        <div style="font-size:12px;color:#64748b;margin-bottom:14px;">✏️ 추출된 정보를 확인·수정 후 저장하세요</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:14px;"><span class="ms">edit</span> 추출된 정보를 확인·수정 후 저장하세요</div>
         <div class="ocr-field"><div class="ocr-label">이름</div><input class="ocr-input" id="lkName" placeholder="이름"/></div>
         <div class="ocr-field"><div class="ocr-label">직함</div><input class="ocr-input" id="lkTitle" placeholder="직함"/></div>
         <div class="ocr-field"><div class="ocr-label">회사</div><input class="ocr-input" id="lkCompany" placeholder="회사명"/></div>
@@ -4245,7 +4249,7 @@ window.saveContactCard = async function() {
           <div class="ocr-label">챕터</div>
           <input class="ocr-input" id="lkChapter" list="chapterList" placeholder="모임·챕터 이름 (예: 동아리, 파이오니어)" autocomplete="off"/>
         </div>
-        <button class="ocr-save-btn" onclick="saveLinkCard()">💾 명함 저장</button>
+        <button class="ocr-save-btn" onclick="saveLinkCard()"><span class="ms">save</span> 명함 저장</button>
         <button onclick="document.getElementById('linkStep1').style.display='block';document.getElementById('linkStep2').style.display='none';"
           style="width:100%;padding:12px;border-radius:14px;border:none;background:transparent;color:#64748b;font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">← 다시 입력</button>
       </div>

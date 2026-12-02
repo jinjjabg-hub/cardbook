@@ -127,7 +127,7 @@ function cbxIntroHtml(card) {
     .concat((cbxIntroIndex()[card.docId] || []).map(i => ({ at: i.at, txt: '← ' + cbEsc(i.from) + '님을 소개해 드림', why: i.why })));
   if(!rows.length) return '';
   rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return `<div class="cbx-intro-log"><b>🤝 소개 이력 ${rows.length}건</b>` + rows.slice(0, 3).map(r =>
+  return `<div class="cbx-intro-log"><b><span class="ms">handshake</span> 소개 이력 ${rows.length}건</b>` + rows.slice(0, 3).map(r =>
     `<div><small>${cbxShortDay(r.at)}</small> ${r.txt}${r.why ? ' <small>· ' + cbEsc(r.why) + '</small>' : ''}</div>`).join('')
     + (rows.length > 3 ? `<div><small>외 ${rows.length - 3}건</small></div>` : '') + '</div>';
 }
@@ -135,7 +135,7 @@ window.openIntro = function(docId) {
   const a = cbxCard(docId); if(!a) return;
   cbxIntro = { a, b: null, edited: false, saved: false };
   cbxSheet('introSheet', `
-    <div class="cbx-h">🤝 ${cbEsc(a.name)}님 소개하기</div>
+    <div class="cbx-h"><span class="ms">handshake</span> ${cbEsc(a.name)}님 소개하기</div>
     <div class="cbx-sub">받는 분을 고르면 소개 문구를 만들어 드려요. 보낸 기록은 두 분 명함에 남아요.</div>
     <div id="introPick">
       <input class="cbx-in" id="introQ" placeholder="받는 분 이름·회사·업종 검색" oninput="cbxIntroSearch(this.value)" autocomplete="off">
@@ -249,7 +249,7 @@ window.openFollow = function(docId) {
   const c = cbxCard(docId); if(!c) return;
   const opts = [[1, '내일'], [3, '3일 뒤'], [7, '1주 뒤'], [14, '2주 뒤'], [30, '1달 뒤'], [90, '3달 뒤']];
   cbxSheet('followSheet', `
-    <div class="cbx-h">⏰ ${cbEsc(c.name)}님께 다시 연락</div>
+    <div class="cbx-h"><span class="ms">alarm</span> ${cbEsc(c.name)}님께 다시 연락</div>
     <div class="cbx-sub">${c.followUp ? '지금 알림: <b>' + cbEsc(c.followUp) + '</b>' + (c.followNote ? ' · ' + cbEsc(c.followNote) : '') : '날짜를 고르면 그날 홈 화면 맨 위에 알려 드려요.'}</div>
     <div class="cbx-lab">할 일 한 줄 (선택)</div>
     <input class="cbx-in" id="followNote" maxlength="60" value="${cbEsc(c.followNote)}" placeholder="예: 견적서 보내기, 식사 약속 잡기">
@@ -271,7 +271,7 @@ window.cbxFollowSave = async function(docId, day) {
     await cbxRef(docId).update(day ? { followUp: day, followNote: note } : { followUp: del, followNote: del });
     if(day) { c.followUp = day; c.followNote = note; } else { delete c.followUp; delete c.followNote; }
     cbxClose('followSheet');
-    showToast(day ? '⏰ ' + cbxShortDay(day) + '에 알려 드릴게요' : '알림을 지웠어요');
+    showToast(day ? '<span class="ms">alarm</span> ' + cbxShortDay(day) + '에 알려 드릴게요' : '알림을 지웠어요');
     cbxRefresh();
   } catch(e) { showToast('❌ ' + e.message); }
 };
@@ -287,7 +287,7 @@ window.cbxFollowDone = async function(docId) {
 };
 window.cbxFollowLater = async function(docId) {
   const c = cbxCard(docId); if(!c) return;
-  try { await cbxRef(docId).update({ followUp: cbxDay(7) }); c.followUp = cbxDay(7); showToast('⏰ 1주 뒤로 미뤘어요'); cbxRefresh(); }
+  try { await cbxRef(docId).update({ followUp: cbxDay(7) }); c.followUp = cbxDay(7); showToast('<span class="ms">alarm</span> 1주 뒤로 미뤘어요'); cbxRefresh(); }
   catch(e) { showToast('❌ ' + e.message); }
 };
 // 홈 맨 위 "오늘 챙길 사람" — 날짜가 된 알림이 있을 때만 보인다(없으면 홈이 조용하도록 아무것도 안 그림)
@@ -303,7 +303,7 @@ function cbxHomeFollow() {
         <div class="home-item-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:12px;font-weight:700;color:${late ? '#dc2626' : '#035BFE'}">${late ? late + '일 지남' : '오늘'}</span></div>
         <div class="home-item-sub">${cbEsc(c.followNote || [c.company, c.title].filter(Boolean).join(' · '))}</div>
       </div>
-      ${c.phone ? `<a class="cbx-mini" href="tel:${cbEsc(c.phone)}" onclick="cbTouch(${_cbJs(c.docId)})">📞</a>` : ''}
+      ${c.phone ? `<a class="cbx-mini" href="tel:${cbEsc(c.phone)}" onclick="cbTouch(${_cbJs(c.docId)})"><span class="ms">call</span></a>` : ''}
       <button class="cbx-mini ghost" onclick="cbxFollowDone(${_cbJs(c.docId)})">완료</button>
       <button class="cbx-mini ghost" onclick="cbxFollowLater(${_cbJs(c.docId)})">+1주</button>
     </div>`;
@@ -335,7 +335,7 @@ function cbxTagMatch(c) { return !cbxTagFilter || (c.tags || []).includes(cbxTag
 function cbxCardChips(card) {
   const tags = (card.tags || []).map(t => `<span class="cbx-tag" data-t="${cbEsc(t)}" onclick="cbxSetTag(this.dataset.t)">#${cbEsc(t)}</span>`).join('');
   const due = card.followUp && card.followUp <= cbxDay(0);
-  const fol = card.followUp ? `<span class="cbx-follow${due ? ' due' : ''}" onclick="openFollow(${_cbJs(card.docId)})">⏰ ${cbEsc(cbxShortDay(card.followUp))}${card.followNote ? ' ' + cbEsc(card.followNote) : ''}</span>` : '';
+  const fol = card.followUp ? `<span class="cbx-follow${due ? ' due' : ''}" onclick="openFollow(${_cbJs(card.docId)})"><span class="ms">alarm</span> ${cbEsc(cbxShortDay(card.followUp))}${card.followNote ? ' ' + cbEsc(card.followNote) : ''}</span>` : '';
   return tags || fol ? `<div class="cbx-chips">${fol}${tags}</div>` : '';
 }
 function cbxRenderTagBar() {
@@ -345,10 +345,10 @@ function cbxRenderTagBar() {
   if(!allCards.length) { bar.innerHTML = ''; return; }
   const chips = tags.map(([t, n]) => `<button class="cbx-tagchip${t === cbxTagFilter ? ' on' : ''}" data-t="${cbEsc(t)}" onclick="cbxSetTag(this.dataset.t)">#${cbEsc(t)} ${n}</button>`).join('');
   const acts = cbxTagFilter ? `<div class="cbx-tagacts">
-      <button onclick="cbxTagExport()">📤 이 묶음 엑셀로</button>
-      <button onclick="cbxTagToPhone()">📇 이 묶음 폰 연락처로</button>
+      <button onclick="cbxTagExport()"><span class="ms">ios_share</span> 이 묶음 엑셀로</button>
+      <button onclick="cbxTagToPhone()"><span class="ms">contact_phone</span> 이 묶음 폰 연락처로</button>
     </div>` : '';
-  bar.innerHTML = `<div class="cbx-tagrow">${tags.length ? `<button class="cbx-tagchip${cbxTagFilter ? '' : ' on'}" onclick="cbxSetTag(null)">전체</button>` : ''}${chips}<button class="cbx-tagchip add" onclick="cbxOpenBulkTag()">🔖 태그 붙이기</button></div>${acts}`;
+  bar.innerHTML = `<div class="cbx-tagrow">${tags.length ? `<button class="cbx-tagchip${cbxTagFilter ? '' : ' on'}" onclick="cbxSetTag(null)">전체</button>` : ''}${chips}<button class="cbx-tagchip add" onclick="cbxOpenBulkTag()"><span class="ms">sell</span> 태그 붙이기</button></div>${acts}`;
 }
 window.cbxSetTag = function(t) {
   cbxTagFilter = (!t || cbxTagFilter === t) ? null : t;
@@ -371,7 +371,7 @@ let cbxBulk = null;
 window.cbxOpenBulkTag = function() {
   const inp = document.getElementById('searchInput');
   cbxBulk = { sel: new Set(), q: (inp && inp.value.trim()) || '' };
-  cbxFull('bulkTag', '🔖 태그 붙이기', '명함을 고르고 태그 이름을 적으면 한 번에 묶여요', `
+  cbxFull('bulkTag', '<span class="ms">sell</span> 태그 붙이기', '명함을 고르고 태그 이름을 적으면 한 번에 묶여요', `
     <input class="cbx-in" id="bulkTagName" list="bulkTagList" maxlength="30" placeholder="태그 이름 (예: 거래처, 동문회)" value="${cbEsc(cbxTagFilter || '')}">
     <datalist id="bulkTagList">${cbxAllTags().map(([t]) => `<option value="${cbEsc(t)}">`).join('')}</datalist>
     <input class="cbx-in" id="bulkTagQ" placeholder="명함 검색으로 줄이기 (이름·회사·업종·만난 곳)" value="${cbEsc(cbxBulk.q)}" oninput="cbxBulk.q=this.value;cbxBulkRender()" style="margin-top:8px">
@@ -483,7 +483,7 @@ async function cbxLoadGroups() {
   return out.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }
 window.openGroups = async function() {
-  cbxFull('groupsModal', '👥 모임 명함첩', '모임 사람들이 각자 올린 명함을 한 번에 담아요', '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px">불러오는 중...</div>');
+  cbxFull('groupsModal', '<span class="ms">group</span> 모임 명함첩', '모임 사람들이 각자 올린 명함을 한 번에 담아요', '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px">불러오는 중...</div>');
   let groups = [];
   try { groups = await cbxLoadGroups(); }
   catch(e) { document.getElementById('groupsModalBody').innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px">모임을 불러오지 못했어요<br><span style="font-size:12px;color:#64748b">' + cbEsc(e.message) + '</span></div>'; return; }
@@ -498,7 +498,7 @@ window.openGroups = async function() {
       아직 참여한 모임이 없어요.<br><b style="color:#102C77">① 모임을 만들고 → ② 초대 링크를 단톡방에 올리면 → ③ 멤버가 각자 명함을 올려요.</b><br>
       새 멤버는 들어온 날 바로 모든 멤버 명함을 받을 수 있어요.</div>`)
     + `<button class="cbx-btn" onclick="cbxCreateGroup()">＋ 새 모임 만들기</button>`
-    + (isAdmin() ? `<button class="cbx-btn ghost" onclick="cbxClose('groupsModal');openMembersModal()">🤝 BNI 멤버 명부 (관리자)</button>` : '');
+    + (isAdmin() ? `<button class="cbx-btn ghost" onclick="cbxClose('groupsModal');openMembersModal()"><span class="ms">handshake</span> BNI 멤버 명부 (관리자)</button>` : '');
   renderHome();
 };
 window.cbxCreateGroup = function() {
@@ -543,7 +543,7 @@ function cbxGroupSaved(m) { return !!_findSamePerson(m); }
 function cbxRenderGroup() {
   const g = cbxGroup, body = document.getElementById('groupModalBody'); if(!g || !body) return;
   const mine = g.ownerUid === currentUser.uid;
-  document.getElementById('groupModalTitle').textContent = '👥 ' + g.name;
+  document.getElementById('groupModalTitle').textContent = '' + g.name;
   document.getElementById('groupModalSub').textContent = '멤버 ' + g.members.length + '명' + (mine ? ' · 내가 만든 모임' : '');
   const others = g.members.filter(m => m.uid !== currentUser.uid);
   const todo = others.filter(m => !cbxGroupSaved(m)).length;
@@ -559,8 +559,8 @@ function cbxRenderGroup() {
   }).join('');
   body.innerHTML = `
     <div style="display:flex;gap:8px;margin-bottom:6px">
-      <button class="cbx-btn" style="margin-top:0;flex:1" onclick="cbxInvite()">🔗 초대 링크 보내기</button>
-      <button class="cbx-btn ghost" style="margin-top:0;flex:1" ${todo ? '' : 'disabled'} onclick="cbxGroupSaveAll()">${todo ? '📥 ' + todo + '명 모두 담기' : '✓ 모두 담았어요'}</button>
+      <button class="cbx-btn" style="margin-top:0;flex:1" onclick="cbxInvite()"><span class="ms">link</span> 초대 링크 보내기</button>
+      <button class="cbx-btn ghost" style="margin-top:0;flex:1" ${todo ? '' : 'disabled'} onclick="cbxGroupSaveAll()">${todo ? '<span class="ms">download</span> ' + todo + '명 모두 담기' : '✓ 모두 담았어요'}</button>
     </div>
     ${rows}
     <button class="cbx-btn danger" onclick="${mine ? 'cbxDeleteGroup()' : 'cbxLeaveGroup()'}">${mine ? '모임 삭제' : '이 모임에서 나가기'}</button>`;
@@ -577,7 +577,7 @@ window.cbxGroupSave = async function(uid) {
 window.cbxGroupSaveAll = async function() {
   const list = cbxGroup.members.filter(m => m.uid !== currentUser.uid && !cbxGroupSaved(m));
   if(!list.length) return;
-  showToast('⏳ ' + list.length + '명 담는 중…', 8000);
+  showToast('' + list.length + '명 담는 중…', 8000);
   try {
     const ids = [];
     for(const m of list) { const r = await upsertCard(cbxMemberCard(m), 'grp'); if(!r.merged) ids.push(r.docId); }
@@ -592,7 +592,7 @@ window.cbxInvite = async function() {
 };
 window.cbxEditMyMember = function() {
   const m = cbxGroup.members.find(x => x.uid === currentUser.uid) || cbxMyMember();
-  cbxSheet('groupMe', `<div class="cbx-h">✏️ 이 모임에 올린 내 명함</div><div class="cbx-sub">고치면 멤버들이 보는 명부에 바로 반영돼요.</div>
+  cbxSheet('groupMe', `<div class="cbx-h"><span class="ms">edit</span> 이 모임에 올린 내 명함</div><div class="cbx-sub">고치면 멤버들이 보는 명부에 바로 반영돼요.</div>
     ${cbxMemberForm(m)}<button class="cbx-btn" onclick="cbxJoinGo(${_cbJs(cbxGroup.id)}, true)">저장</button><button class="cbx-btn plain" onclick="cbxClose('groupMe')">취소</button>`);
 };
 // 참여(또는 내 명함 고치기): 내 명함을 모임에 올린다
@@ -647,7 +647,7 @@ async function cbxShowJoin(gid) {
     const ids = ((await cbxUserDoc().get()).data() || {}).groupIds || [];
     if(ids.includes(gid)) { openGroup(gid); return; }
     cbxSheet('groupJoin', `
-      <div class="cbx-h">👥 ${cbEsc(g.data().name)}</div>
+      <div class="cbx-h"><span class="ms">group</span> ${cbEsc(g.data().name)}</div>
       <div class="cbx-sub">모임장 ${cbEsc(g.data().ownerName || '')}님이 초대했어요.<br>내 명함을 올리면 이 모임 멤버들의 명함을 한 번에 받을 수 있어요. 올린 정보는 <b>이 모임 멤버에게만</b> 보여요.</div>
       ${cbxMemberForm(cbxMyMember())}
       <button class="cbx-btn" onclick="cbxJoinGo(${_cbJs(gid)})">내 명함 올리고 참여하기</button>
@@ -682,7 +682,7 @@ function cbxAiHint(q, found) {
   const el = document.getElementById('aiResult'); if(!el) return;
   const words = q.trim().split(/\s+/).filter(Boolean).length;
   el.innerHTML = q.trim() && (found === 0 || words >= 2)
-    ? `<button class="cbx-ai-btn" onclick="cbxAiSearch()">🤖 문장으로 찾기<small>예: 지난달 부산 행사에서 만난 세무사 · 명함 내용과 메모를 읽고 찾아요</small></button>` : '';
+    ? `<button class="cbx-ai-btn" onclick="cbxAiSearch()"><span class="ms">smart_toy</span> 문장으로 찾기<small>예: 지난달 부산 행사에서 만난 세무사 · 명함 내용과 메모를 읽고 찾아요</small></button>` : '';
 }
 window.cbxAiSearch = async function() {
   const inp = document.getElementById('searchInput'), el = document.getElementById('aiResult');
@@ -696,7 +696,7 @@ window.cbxAiSearch = async function() {
     return [i, cut(c.name, 20), cut(c.company, 30), cut(c.title, 20), cut(c.industry, 30), cut(c.chapter, 20), cut(c.metPlace, 40),
       cut((c.tags || []).join(' '), 40), cut(c.memo, 60), cut(c.services, 60), d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : ''].join('|');
   }).join('\n');
-  el.innerHTML = '<div class="cbx-ai-res">🤖 명함첩을 읽는 중…</div>';
+  el.innerHTML = '<div class="cbx-ai-res"><span class="ms">smart_toy</span> 명함첩을 읽는 중…</div>';
   try {
     const res = await fetch(CB_WORKER_URL + '/ai-search', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken: await _idToken(), query: q, summaries: lines, today: cbxDay(0) }) });
@@ -706,8 +706,8 @@ window.cbxAiSearch = async function() {
     const rc = document.getElementById('refineChips'); if(rc) rc.innerHTML = '';
     window._searchTerms = window._searchTerms && window._searchTerms.length ? window._searchTerms : [q.toLowerCase()];   // 검색 결과 화면 유지(즐겨찾기 묶음 없이 순서 그대로)
     renderCards(cards);
-    el.innerHTML = `<div class="cbx-ai-res">🤖 <b>${cards.length}명</b>을 찾았어요${r.summary ? ' · ' + cbEsc(r.summary) : ''}${cards.length ? '' : '<br>다른 말로 다시 적어 보세요.'}</div>`;
-  } catch(e) { el.innerHTML = '<div class="cbx-ai-res">❌ ' + cbEsc(e.message) + '</div>'; }
+    el.innerHTML = `<div class="cbx-ai-res"><span class="ms">smart_toy</span> <b>${cards.length}명</b>을 찾았어요${r.summary ? ' · ' + cbEsc(r.summary) : ''}${cards.length ? '' : '<br>다른 말로 다시 적어 보세요.'}</div>`;
+  } catch(e) { el.innerHTML = '<div class="cbx-ai-res"><span class="ms">error</span> ' + cbEsc(e.message) + '</div>'; }
 };
 
 // =====================================================================
