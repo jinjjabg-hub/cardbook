@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cardbook-v13';
-const URLS_TO_CACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './card-crop.js', './card-camera.js', './card-render.js', './card-adjust.js', './features.js', './card-video.js'];
+const CACHE_NAME = 'cardbook-v14';   // v14: 페이퍼로지 글꼴·새 색상(2026-12)
+const URLS_TO_CACHE = ['./', './index.html', './fonts/Paperlogy-4Regular.woff2', './fonts/Paperlogy-5Medium.woff2', './fonts/Paperlogy-7Bold.woff2', './fonts/Paperlogy-8ExtraBold.woff2', './manifest.json', './icon-192.png', './icon-512.png', './card-crop.js', './card-camera.js', './card-render.js', './card-adjust.js', './features.js', './card-video.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(URLS_TO_CACHE)));

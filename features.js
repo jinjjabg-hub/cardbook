@@ -6,53 +6,53 @@
 (function cbxStyle() {
   const st = document.createElement('style');
   st.textContent = `
-.cbx-back{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:650;display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans KR',sans-serif;}
-.cbx-sheet{background:#f6f8fc;border-radius:22px 22px 0 0;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;padding:22px 20px 28px;box-sizing:border-box;color:#16305e;}
-.cbx-full{position:fixed;inset:0;background:#f6f8fc;z-index:640;display:flex;flex-direction:column;font-family:'Noto Sans KR',sans-serif;color:#16305e;}
-.cbx-full-head{padding:16px 18px 12px;border-bottom:1px solid rgba(37,99,235,.12);display:flex;align-items:center;gap:10px;}
-.cbx-full-head button.back{border:none;background:none;font-size:22px;cursor:pointer;color:#16305e;padding:0 4px;}
+.cbx-back{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:650;display:flex;align-items:flex-end;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.cbx-sheet{background:#f6f8fc;border-radius:22px 22px 0 0;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;padding:22px 20px 28px;box-sizing:border-box;color:#102C77;}
+.cbx-full{position:fixed;inset:0;background:#f6f8fc;z-index:640;display:flex;flex-direction:column;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77;}
+.cbx-full-head{padding:16px 18px 12px;border-bottom:1px solid rgba(3,91,254,.12);display:flex;align-items:center;gap:10px;}
+.cbx-full-head button.back{border:none;background:none;font-size:22px;cursor:pointer;color:#102C77;padding:0 4px;}
 .cbx-full-body{flex:1;overflow-y:auto;padding:14px 16px 28px;}
-.cbx-h{font-size:16px;font-weight:800;margin-bottom:4px;}
+.cbx-h{font-size:17px;font-weight:800;margin-bottom:4px;}
 .cbx-sub{font-size:12px;color:#64748b;line-height:1.6;margin-bottom:14px;}
-.cbx-lab{font-size:11.5px;font-weight:700;color:#5b7bb0;margin:12px 0 5px;}
-.cbx-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(37,99,235,.2);font-size:14px;outline:none;font-family:inherit;background:#fff;color:#16305e;}
+.cbx-lab{font-size:12px;font-weight:700;color:#5b7bb0;margin:12px 0 5px;}
+.cbx-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(3,91,254,.2);font-size:15px;outline:none;font-family:inherit;background:#fff;color:#102C77;}
 textarea.cbx-in{line-height:1.6;resize:vertical;}
-.cbx-btn{width:100%;padding:13px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px;}
-.cbx-btn.ghost{background:#fff;color:#16305e;border:1.5px solid rgba(37,99,235,.2);}
-.cbx-btn.plain{background:transparent;color:#94a3b8;font-weight:500;font-size:13px;}
+.cbx-btn{width:100%;padding:13px;border-radius:12px;border:none;background:#035BFE;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px;}
+.cbx-btn.ghost{background:#fff;color:#102C77;border:1.5px solid rgba(3,91,254,.2);}
+.cbx-btn.plain{background:transparent;color:#64748b;font-weight:500;font-size:13px;}
 .cbx-btn.danger{background:rgba(200,16,46,.08);color:#c8102e;}
-.cbx-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(37,99,235,.08);}
+.cbx-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(3,91,254,.08);}
 .cbx-row-body{flex:1;min-width:0;}
-.cbx-row-name{font-size:14px;font-weight:700;color:#16305e;}
+.cbx-row-name{font-size:15px;font-weight:700;color:#102C77;}
 .cbx-row-sub{font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
-.cbx-mini{flex-shrink:0;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit;text-decoration:none;}
-.cbx-mini.ghost{background:rgba(37,99,235,.09);color:#2563eb;}
-.cbx-mini:disabled{background:rgba(37,99,235,.1);color:#64748b;cursor:default;}
+.cbx-mini{flex-shrink:0;border:none;background:#035BFE;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit;text-decoration:none;}
+.cbx-mini.ghost{background:rgba(3,91,254,.09);color:#035BFE;}
+.cbx-mini:disabled{background:rgba(3,91,254,.1);color:#64748b;cursor:default;}
 .cbx-quick{display:flex;flex-wrap:wrap;gap:8px;}
-.cbx-quick button{flex:1 1 28%;padding:11px 4px;border-radius:11px;border:1.5px solid rgba(37,99,235,.2);background:#fff;color:#16305e;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.cbx-quick button{flex:1 1 28%;padding:11px 4px;border-radius:11px;border:1.5px solid rgba(3,91,254,.2);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
 .cbx-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
-.cbx-tag{font-size:10.5px;font-weight:700;color:#1d4ed8;background:rgba(37,99,235,.1);border-radius:999px;padding:2px 8px;cursor:pointer;}
-.cbx-follow{font-size:10.5px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px;cursor:pointer;}
+.cbx-tag{font-size:12px;font-weight:700;color:#035BFE;background:rgba(3,91,254,.1);border-radius:999px;padding:2px 8px;cursor:pointer;}
+.cbx-follow{font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px;cursor:pointer;}
 .cbx-follow.due{color:#fff;background:#dc2626;}
-.cbx-intro-log{font-size:11.5px;color:#475569;line-height:1.7;background:rgba(37,99,235,.05);border-radius:10px;padding:8px 10px;margin-top:8px;}
-.cbx-intro-log b{color:#16305e;}
-.cbx-intro-log small{color:#94a3b8;}
-.act-intro{background:#2563eb;border:1px solid #2563eb;color:#fff;}
+.cbx-intro-log{font-size:12px;color:#475569;line-height:1.7;background:rgba(3,91,254,.05);border-radius:10px;padding:8px 10px;margin-top:8px;}
+.cbx-intro-log b{color:#102C77;}
+.cbx-intro-log small{color:#64748b;}
+.act-intro{background:#035BFE;border:1px solid #035BFE;color:#fff;}
 .act-follow{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
 #tagBar{padding:8px 16px 0;}
 .cbx-tagrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
-.cbx-tagchip{flex-shrink:0;border:1px solid rgba(37,99,235,.2);background:#fff;color:#16305e;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;}
-.cbx-tagchip.on{background:#16305e;color:#fff;border-color:#16305e;}
-.cbx-tagchip.add{border-style:dashed;color:#2563eb;}
+.cbx-tagchip{flex-shrink:0;border:1px solid rgba(3,91,254,.2);background:#fff;color:#102C77;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.cbx-tagchip.on{background:#102C77;color:#fff;border-color:#102C77;}
+.cbx-tagchip.add{border-style:dashed;color:#035BFE;}
 .cbx-tagacts{display:flex;gap:8px;margin-top:6px;}
-.cbx-tagacts button{flex:1;border:1px solid rgba(37,99,235,.2);background:rgba(255,255,255,.8);color:#16305e;font-size:12px;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;font-family:inherit;}
-.cbx-ai-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;padding:11px 12px;border-radius:12px;border:1.5px dashed rgba(37,99,235,.4);background:rgba(255,255,255,.75);color:#1d4ed8;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;text-align:left;}
-.cbx-ai-btn small{display:block;font-weight:500;color:#64748b;font-size:11px;margin-top:2px;}
-.cbx-ai-res{margin:10px 16px 0;padding:11px 12px;border-radius:12px;background:#eef4ff;color:#16305e;font-size:12.5px;line-height:1.6;font-family:'Noto Sans KR',sans-serif;}
-.cbx-due-item{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid rgba(37,99,235,.08);}
+.cbx-tagacts button{flex:1;border:1px solid rgba(3,91,254,.2);background:rgba(255,255,255,.8);color:#102C77;font-size:12px;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;font-family:inherit;}
+.cbx-ai-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;padding:11px 12px;border-radius:12px;border:1.5px dashed rgba(3,91,254,.4);background:rgba(255,255,255,.75);color:#035BFE;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;text-align:left;}
+.cbx-ai-btn small{display:block;font-weight:500;color:#64748b;font-size:12px;margin-top:2px;}
+.cbx-ai-res{margin:10px 16px 0;padding:11px 12px;border-radius:12px;background:#eef4ff;color:#102C77;font-size:12px;line-height:1.6;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.cbx-due-item{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid rgba(3,91,254,.08);}
 .cbx-due-item:first-of-type{border-top:none;}
-.cbx-event{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(37,99,235,.25);text-align:left;}
-.cbx-check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;margin-top:12px;}
+.cbx-event{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(3,91,254,.25);text-align:left;}
+.cbx-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin-top:12px;}
 .cbx-check input{width:17px;height:17px;}
 `;
   document.head.appendChild(st);
@@ -84,7 +84,7 @@ function cbxFull(id, title, sub, body) {
   const m = document.createElement('div');
   m.id = id; m.className = 'cbx-full';
   m.innerHTML = `<div class="cbx-full-head"><button class="back" onclick="cbxClose('${id}')" aria-label="뒤로">←</button>
-    <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:800" id="${id}Title">${title}</div><div style="font-size:11px;color:#64748b;margin-top:2px" id="${id}Sub">${sub || ''}</div></div></div>
+    <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:800" id="${id}Title">${title}</div><div style="font-size:12px;color:#64748b;margin-top:2px" id="${id}Sub">${sub || ''}</div></div></div>
     <div class="cbx-full-body" id="${id}Body">${body || ''}</div>`;
   document.body.appendChild(m);
   return m;
@@ -153,13 +153,13 @@ window.cbxIntroSearch = function(q) {
   else list = list.filter(c => c.favorite).concat(list.filter(c => !c.favorite).sort((x, y) => cbSavedTime(y) - cbSavedTime(x)));
   const rows = list.slice(0, 8).map(c => `
     <div class="cbx-row" onclick="cbxIntroPick(${_cbJs(c.docId)})" style="cursor:pointer">
-      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:11px;color:#64748b;font-weight:500">${cbEsc(c.title)}</span></div>
+      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:12px;color:#64748b;font-weight:500">${cbEsc(c.title)}</span></div>
       <div class="cbx-row-sub">${cbEsc([c.company, c.industry].filter(Boolean).join(' · '))}</div></div>
-      <span style="color:#94a3b8;font-size:18px">›</span>
+      <span style="color:#64748b;font-size:17px">›</span>
     </div>`).join('');
   const free = q.trim() ? `<div class="cbx-row" onclick="cbxIntroPick('', this.dataset.n)" data-n="${cbEsc(q.trim())}" style="cursor:pointer">
-      <div class="cbx-row-body"><div class="cbx-row-name">“${cbEsc(q.trim())}”님에게 보내기</div><div class="cbx-row-sub">명함첩에 없는 분</div></div><span style="color:#94a3b8;font-size:18px">›</span></div>` : '';
-  box.innerHTML = rows + free || '<div style="font-size:12px;color:#94a3b8;padding:14px 4px">받는 분 이름을 적어 주세요.</div>';
+      <div class="cbx-row-body"><div class="cbx-row-name">“${cbEsc(q.trim())}”님에게 보내기</div><div class="cbx-row-sub">명함첩에 없는 분</div></div><span style="color:#64748b;font-size:17px">›</span></div>` : '';
+  box.innerHTML = rows + free || '<div style="font-size:12px;color:#64748b;padding:14px 4px">받는 분 이름을 적어 주세요.</div>';
 };
 window.cbxIntroPick = function(docId, freeName) {
   if(!cbxIntro) return;
@@ -172,7 +172,7 @@ window.cbxIntroPick = function(docId, freeName) {
   const f = document.getElementById('introForm');
   f.style.display = 'block';
   f.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700">
+    <div style="display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700">
       <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cbEsc(a.name)} → ${cbEsc(b.name)}</span>
       <button class="cbx-mini ghost" onclick="cbxIntroBack()">바꾸기</button>
     </div>
@@ -300,7 +300,7 @@ function cbxHomeFollow() {
     const late = cbxDaysFrom(c.followUp);
     return `<div class="cbx-due-item">
       <div class="home-item-body" onclick="openCardFromHome(${_cbJs(c.docId)})" style="cursor:pointer">
-        <div class="home-item-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:10.5px;font-weight:700;color:${late ? '#dc2626' : '#2563eb'}">${late ? late + '일 지남' : '오늘'}</span></div>
+        <div class="home-item-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:12px;font-weight:700;color:${late ? '#dc2626' : '#035BFE'}">${late ? late + '일 지남' : '오늘'}</span></div>
         <div class="home-item-sub">${cbEsc(c.followNote || [c.company, c.title].filter(Boolean).join(' · '))}</div>
       </div>
       ${c.phone ? `<a class="cbx-mini" href="tel:${cbEsc(c.phone)}" onclick="cbTouch(${_cbJs(c.docId)})">📞</a>` : ''}
@@ -309,7 +309,7 @@ function cbxHomeFollow() {
     </div>`;
   }).join('');
   return `<div class="home-section">
-    <div class="home-sec-title">⏰ 오늘 챙길 사람 ${due.length ? due.length + '명' : ''}</div>
+    <div class="home-sec-title">오늘 챙길 사람 ${due.length ? due.length + '명' : ''}</div>
     ${rows || '<div class="home-empty">오늘 챙길 사람은 없어요.</div>'}
     ${due.length > 8 ? `<div class="home-empty">외 ${due.length - 8}명</div>` : ''}
     ${soon ? `<div class="home-empty">이번 주 안에 ${soon}명 더 예정돼 있어요.</div>` : ''}
@@ -394,7 +394,7 @@ window.cbxBulkRender = function() {
       <input type="checkbox" ${cbxBulk.sel.has(c.docId) ? 'checked' : ''} onchange="cbxBulkToggle(${_cbJs(c.docId)}, this.checked)" style="width:18px;height:18px;flex-shrink:0">
       <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(c.name) || '이름 없음'}</div>
       <div class="cbx-row-sub">${cbEsc([c.company, c.metPlace, (c.tags || []).map(t => '#' + t).join(' ')].filter(Boolean).join(' · '))}</div></div>
-    </label>`).join('') + (list.length > 300 ? `<div style="font-size:12px;color:#94a3b8;padding:12px 4px">외 ${list.length - 300}장 — 검색으로 줄여 주세요</div>` : '');
+    </label>`).join('') + (list.length > 300 ? `<div style="font-size:12px;color:#64748b;padding:12px 4px">외 ${list.length - 300}장 — 검색으로 줄여 주세요</div>` : '');
   cbxBulkCount();
 };
 function cbxBulkCount() {
@@ -486,16 +486,16 @@ window.openGroups = async function() {
   cbxFull('groupsModal', '👥 모임 명함첩', '모임 사람들이 각자 올린 명함을 한 번에 담아요', '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:13px">불러오는 중...</div>');
   let groups = [];
   try { groups = await cbxLoadGroups(); }
-  catch(e) { document.getElementById('groupsModalBody').innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px">모임을 불러오지 못했어요<br><span style="font-size:11px;color:#64748b">' + cbEsc(e.message) + '</span></div>'; return; }
+  catch(e) { document.getElementById('groupsModalBody').innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px">모임을 불러오지 못했어요<br><span style="font-size:12px;color:#64748b">' + cbEsc(e.message) + '</span></div>'; return; }
   const body = document.getElementById('groupsModalBody'); if(!body) return;
   const rows = groups.map(g => `
     <div class="cbx-row" onclick="openGroup(${_cbJs(g.id)})" style="cursor:pointer">
       <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(g.name)}</div>
       <div class="cbx-row-sub">${g.ownerUid === currentUser.uid ? '내가 만든 모임' : '모임장 ' + cbEsc(g.ownerName || '')}</div></div>
-      <span style="color:#94a3b8;font-size:18px">›</span>
+      <span style="color:#64748b;font-size:17px">›</span>
     </div>`).join('');
   body.innerHTML = (rows || `<div style="background:#fff;border-radius:14px;padding:16px;font-size:13px;line-height:1.8;color:#475569">
-      아직 참여한 모임이 없어요.<br><b style="color:#16305e">① 모임을 만들고 → ② 초대 링크를 단톡방에 올리면 → ③ 멤버가 각자 명함을 올려요.</b><br>
+      아직 참여한 모임이 없어요.<br><b style="color:#102C77">① 모임을 만들고 → ② 초대 링크를 단톡방에 올리면 → ③ 멤버가 각자 명함을 올려요.</b><br>
       새 멤버는 들어온 날 바로 모든 멤버 명함을 받을 수 있어요.</div>`)
     + `<button class="cbx-btn" onclick="cbxCreateGroup()">＋ 새 모임 만들기</button>`
     + (isAdmin() ? `<button class="cbx-btn ghost" onclick="cbxClose('groupsModal');openMembersModal()">🤝 BNI 멤버 명부 (관리자)</button>` : '');
@@ -536,7 +536,7 @@ window.openGroup = async function(gid) {
     cbxRenderGroup();
   } catch(e) {
     const body = document.getElementById('groupModalBody');
-    if(body) body.innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px">모임을 열지 못했어요<br><span style="font-size:11px;color:#64748b">' + cbEsc(e.message) + '</span></div>';
+    if(body) body.innerHTML = '<div style="text-align:center;padding:40px 0;color:#c8102e;font-size:13px">모임을 열지 못했어요<br><span style="font-size:12px;color:#64748b">' + cbEsc(e.message) + '</span></div>';
   }
 };
 function cbxGroupSaved(m) { return !!_findSamePerson(m); }
@@ -550,7 +550,7 @@ function cbxRenderGroup() {
   const rows = g.members.map(m => {
     const me = m.uid === currentUser.uid, saved = !me && cbxGroupSaved(m);
     return `<div class="cbx-row">
-      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(m.name)} <span style="font-size:11px;color:#64748b;font-weight:500">${cbEsc(m.title)}</span>${me ? ' <span style="font-size:10.5px;color:#2563eb">나</span>' : ''}</div>
+      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(m.name)} <span style="font-size:12px;color:#64748b;font-weight:500">${cbEsc(m.title)}</span>${me ? ' <span style="font-size:12px;color:#035BFE">나</span>' : ''}</div>
       <div class="cbx-row-sub">${cbEsc([m.company, m.industry].filter(Boolean).join(' · '))}</div></div>
       ${me ? `<button class="cbx-mini ghost" onclick="cbxEditMyMember()">고치기</button>`
            : `<button class="cbx-mini" ${saved ? 'disabled' : ''} onclick="cbxGroupSave(${_cbJs(m.uid)})">${saved ? '✓ 저장됨' : '+ 담기'}</button>`}
@@ -668,7 +668,7 @@ async function cbxLeaveAllGroups() {
 function cbxHomeGroups() {
   const n = (window.cbxGroupIds || []).length;
   return `<div class="home-section" onclick="openGroups()" style="cursor:pointer;display:flex;align-items:center;gap:8px">
-    <div style="flex:1"><div class="home-sec-title" style="margin-bottom:2px">👥 모임 명함첩${n ? ' ' + n + '곳' : ''}</div>
+    <div style="flex:1"><div class="home-sec-title" style="margin-bottom:2px">모임 명함첩${n ? ' ' + n + '곳' : ''}</div>
     <div class="home-item-sub">${n ? '멤버 명함을 한 번에 담고, 초대 링크를 보내요' : '모임을 만들고 초대 링크를 돌리면 멤버가 각자 명함을 올려요'}</div></div>
     <span class="home-item-go">›</span></div>`;
 }
@@ -761,7 +761,7 @@ function cbxHomeStats() {
   if(intro) html += `<div class="home-stat"><div class="home-stat-num">${intro}</div><div class="home-stat-label">소개</div></div>`;
   if(myDicaUrl && cbxStats) {
     const d = new Date(), m = d.getUTCFullYear() + '_' + String(d.getUTCMonth() + 1).padStart(2, '0');   // 서버와 같은 달 기준(UTC)
-    const tile = (k, lab) => `<div class="home-stat"><div class="home-stat-num">${cbxStats[k] || 0}</div><div class="home-stat-label">${lab}${cbxStats[k + '_' + m] ? ' · 이달 ' + cbxStats[k + '_' + m] : ''}</div></div>`;
+    const tile = (k, lab) => `<div class="home-stat"><div class="home-stat-num">${cbxStats[k] || 0}</div><div class="home-stat-label">${lab}${cbxStats[k + '_' + m] ? '<span class="home-stat-sub">이달 +' + cbxStats[k + '_' + m] + '</span>' : ''}</div></div>`;
     html += tile('views', '내 명함 열람') + tile('saves', '저장한 사람');
   }
   return html;
