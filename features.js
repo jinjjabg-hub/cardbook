@@ -7,51 +7,51 @@
   const st = document.createElement('style');
   st.textContent = `
 .cbx-back{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:650;display:flex;align-items:flex-end;justify-content:center;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
-.cbx-sheet{background:#f6f8fc;border-radius:22px 22px 0 0;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;padding:22px 20px 28px;box-sizing:border-box;color:#102C77;}
-.cbx-full{position:fixed;inset:0;background:#f6f8fc;z-index:640;display:flex;flex-direction:column;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#102C77;}
-.cbx-full-head{padding:16px 18px 12px;border-bottom:1px solid rgba(3,91,254,.12);display:flex;align-items:center;gap:10px;}
-.cbx-full-head button.back{border:none;background:none;font-size:22px;cursor:pointer;color:#102C77;padding:0 4px;}
+.cbx-sheet{background:#EEF1F7;border-radius:22px 22px 0 0;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;padding:22px 20px 28px;box-sizing:border-box;color:#001A4B;}
+.cbx-full{position:fixed;inset:0;background:#EEF1F7;z-index:640;display:flex;flex-direction:column;font-family:'Paperlogy','Noto Sans KR',sans-serif;color:#001A4B;}
+.cbx-full-head{padding:16px 18px 12px;border-bottom:1px solid rgba(4,50,109,.12);display:flex;align-items:center;gap:10px;}
+.cbx-full-head button.back{border:none;background:none;font-size:22px;cursor:pointer;color:#001A4B;padding:0 4px;}
 .cbx-full-body{flex:1;overflow-y:auto;padding:14px 16px 28px;}
 .cbx-h{font-size:17px;font-weight:800;margin-bottom:4px;}
 .cbx-sub{font-size:12px;color:#64748b;line-height:1.6;margin-bottom:14px;}
-.cbx-lab{font-size:12px;font-weight:700;color:#5b7bb0;margin:12px 0 5px;}
-.cbx-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(3,91,254,.2);font-size:15px;outline:none;font-family:inherit;background:#fff;color:#102C77;}
+.cbx-lab{font-size:12px;font-weight:700;color:#55688F;margin:12px 0 5px;}
+.cbx-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1.5px solid rgba(4,50,109,.2);font-size:15px;outline:none;font-family:inherit;background:#fff;color:#001A4B;}
 textarea.cbx-in{line-height:1.6;resize:vertical;}
-.cbx-btn{width:100%;padding:13px;border-radius:12px;border:none;background:#035BFE;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px;}
-.cbx-btn.ghost{background:#fff;color:#102C77;border:1.5px solid rgba(3,91,254,.2);}
+.cbx-btn{width:100%;padding:13px;border-radius:12px;border:none;background:#04326D;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px;}
+.cbx-btn.ghost{background:#fff;color:#001A4B;border:1.5px solid rgba(4,50,109,.2);}
 .cbx-btn.plain{background:transparent;color:#64748b;font-weight:500;font-size:13px;}
 .cbx-btn.danger{background:rgba(200,16,46,.08);color:#c8102e;}
-.cbx-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(3,91,254,.08);}
+.cbx-row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(4,50,109,.08);}
 .cbx-row-body{flex:1;min-width:0;}
-.cbx-row-name{font-size:15px;font-weight:700;color:#102C77;}
+.cbx-row-name{font-size:15px;font-weight:700;color:#001A4B;}
 .cbx-row-sub{font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
-.cbx-mini{flex-shrink:0;border:none;background:#035BFE;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit;text-decoration:none;}
-.cbx-mini.ghost{background:rgba(3,91,254,.09);color:#035BFE;}
-.cbx-mini:disabled{background:rgba(3,91,254,.1);color:#64748b;cursor:default;}
+.cbx-mini{flex-shrink:0;border:none;background:#04326D;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;font-family:inherit;text-decoration:none;}
+.cbx-mini.ghost{background:rgba(4,50,109,.09);color:#04326D;}
+.cbx-mini:disabled{background:rgba(4,50,109,.1);color:#64748b;cursor:default;}
 .cbx-quick{display:flex;flex-wrap:wrap;gap:8px;}
-.cbx-quick button{flex:1 1 28%;padding:11px 4px;border-radius:11px;border:1.5px solid rgba(3,91,254,.2);background:#fff;color:#102C77;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.cbx-quick button{flex:1 1 28%;padding:11px 4px;border-radius:11px;border:1.5px solid rgba(4,50,109,.2);background:#fff;color:#001A4B;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
 .cbx-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
-.cbx-tag{font-size:12px;font-weight:700;color:#035BFE;background:rgba(3,91,254,.1);border-radius:999px;padding:2px 8px;cursor:pointer;}
+.cbx-tag{font-size:12px;font-weight:700;color:#04326D;background:rgba(4,50,109,.1);border-radius:999px;padding:2px 8px;cursor:pointer;}
 .cbx-follow{font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px;cursor:pointer;}
 .cbx-follow.due{color:#fff;background:#dc2626;}
-.cbx-intro-log{font-size:12px;color:#475569;line-height:1.7;background:rgba(3,91,254,.05);border-radius:10px;padding:8px 10px;margin-top:8px;}
-.cbx-intro-log b{color:#102C77;}
+.cbx-intro-log{font-size:12px;color:#475569;line-height:1.7;background:rgba(4,50,109,.05);border-radius:10px;padding:8px 10px;margin-top:8px;}
+.cbx-intro-log b{color:#001A4B;}
 .cbx-intro-log small{color:#64748b;}
-.act-intro{background:#035BFE;border:1px solid #035BFE;color:#fff;}
+.act-intro{background:#04326D;border:1px solid #04326D;color:#fff;}
 .act-follow{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
 #tagBar{padding:8px 16px 0;}
 .cbx-tagrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
-.cbx-tagchip{flex-shrink:0;border:1px solid rgba(3,91,254,.2);background:#fff;color:#102C77;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;}
-.cbx-tagchip.on{background:#102C77;color:#fff;border-color:#102C77;}
-.cbx-tagchip.add{border-style:dashed;color:#035BFE;}
+.cbx-tagchip{flex-shrink:0;border:1px solid rgba(4,50,109,.2);background:#fff;color:#001A4B;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.cbx-tagchip.on{background:#001A4B;color:#fff;border-color:#001A4B;}
+.cbx-tagchip.add{border-style:dashed;color:#04326D;}
 .cbx-tagacts{display:flex;gap:8px;margin-top:6px;}
-.cbx-tagacts button{flex:1;border:1px solid rgba(3,91,254,.2);background:rgba(255,255,255,.8);color:#102C77;font-size:12px;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;font-family:inherit;}
-.cbx-ai-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;padding:11px 12px;border-radius:12px;border:1.5px dashed rgba(3,91,254,.4);background:rgba(255,255,255,.75);color:#035BFE;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;text-align:left;}
+.cbx-tagacts button{flex:1;border:1px solid rgba(4,50,109,.2);background:rgba(255,255,255,.8);color:#001A4B;font-size:12px;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;font-family:inherit;}
+.cbx-ai-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;padding:11px 12px;border-radius:12px;border:1.5px dashed rgba(4,50,109,.4);background:rgba(255,255,255,.75);color:#04326D;font-size:13px;font-weight:700;cursor:pointer;font-family:'Paperlogy','Noto Sans KR',sans-serif;text-align:left;}
 .cbx-ai-btn small{display:block;font-weight:500;color:#64748b;font-size:12px;margin-top:2px;}
-.cbx-ai-res{margin:10px 16px 0;padding:11px 12px;border-radius:12px;background:#eef4ff;color:#102C77;font-size:12px;line-height:1.6;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
-.cbx-due-item{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid rgba(3,91,254,.08);}
+.cbx-ai-res{margin:10px 16px 0;padding:11px 12px;border-radius:12px;background:#E6EBF4;color:#001A4B;font-size:12px;line-height:1.6;font-family:'Paperlogy','Noto Sans KR',sans-serif;}
+.cbx-due-item{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid rgba(4,50,109,.08);}
 .cbx-due-item:first-of-type{border-top:none;}
-.cbx-event{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(3,91,254,.25);text-align:left;}
+.cbx-event{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(4,50,109,.25);text-align:left;}
 .cbx-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;margin-top:12px;}
 .cbx-check input{width:17px;height:17px;}
 `;
@@ -300,7 +300,7 @@ function cbxHomeFollow() {
     const late = cbxDaysFrom(c.followUp);
     return `<div class="cbx-due-item">
       <div class="home-item-body" onclick="openCardFromHome(${_cbJs(c.docId)})" style="cursor:pointer">
-        <div class="home-item-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:12px;font-weight:700;color:${late ? '#dc2626' : '#035BFE'}">${late ? late + '일 지남' : '오늘'}</span></div>
+        <div class="home-item-name">${cbEsc(c.name) || '이름 없음'} <span style="font-size:12px;font-weight:700;color:${late ? '#dc2626' : '#04326D'}">${late ? late + '일 지남' : '오늘'}</span></div>
         <div class="home-item-sub">${cbEsc(c.followNote || [c.company, c.title].filter(Boolean).join(' · '))}</div>
       </div>
       ${c.phone ? `<a class="cbx-mini" href="tel:${cbEsc(c.phone)}" onclick="cbTouch(${_cbJs(c.docId)})"><span class="ms">call</span></a>` : ''}
@@ -495,7 +495,7 @@ window.openGroups = async function() {
       <span style="color:#64748b;font-size:17px">›</span>
     </div>`).join('');
   body.innerHTML = (rows || `<div style="background:#fff;border-radius:14px;padding:16px;font-size:13px;line-height:1.8;color:#475569">
-      아직 참여한 모임이 없어요.<br><b style="color:#102C77">① 모임을 만들고 → ② 초대 링크를 단톡방에 올리면 → ③ 멤버가 각자 명함을 올려요.</b><br>
+      아직 참여한 모임이 없어요.<br><b style="color:#001A4B">① 모임을 만들고 → ② 초대 링크를 단톡방에 올리면 → ③ 멤버가 각자 명함을 올려요.</b><br>
       새 멤버는 들어온 날 바로 모든 멤버 명함을 받을 수 있어요.</div>`)
     + `<button class="cbx-btn" onclick="cbxCreateGroup()">＋ 새 모임 만들기</button>`
     + (isAdmin() ? `<button class="cbx-btn ghost" onclick="cbxClose('groupsModal');openMembersModal()"><span class="ms">handshake</span> BNI 멤버 명부 (관리자)</button>` : '');
@@ -550,7 +550,7 @@ function cbxRenderGroup() {
   const rows = g.members.map(m => {
     const me = m.uid === currentUser.uid, saved = !me && cbxGroupSaved(m);
     return `<div class="cbx-row">
-      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(m.name)} <span style="font-size:12px;color:#64748b;font-weight:500">${cbEsc(m.title)}</span>${me ? ' <span style="font-size:12px;color:#035BFE">나</span>' : ''}</div>
+      <div class="cbx-row-body"><div class="cbx-row-name">${cbEsc(m.name)} <span style="font-size:12px;color:#64748b;font-weight:500">${cbEsc(m.title)}</span>${me ? ' <span style="font-size:12px;color:#04326D">나</span>' : ''}</div>
       <div class="cbx-row-sub">${cbEsc([m.company, m.industry].filter(Boolean).join(' · '))}</div></div>
       ${me ? `<button class="cbx-mini ghost" onclick="cbxEditMyMember()">고치기</button>`
            : `<button class="cbx-mini" ${saved ? 'disabled' : ''} onclick="cbxGroupSave(${_cbJs(m.uid)})">${saved ? '✓ 저장됨' : '+ 담기'}</button>`}
