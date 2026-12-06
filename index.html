@@ -300,12 +300,128 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
 .install-step{display:flex;align-items:center;gap:10px;padding:8px 0;}
 .install-step-num{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:rgba(3,91,254,0.13);color:#035BFE;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;}
 .install-step-text{font-size:13px;color:#3b4a63;line-height:1.5;}
+
+/* ===== 모던 스킨 (2026-12) — 마크업·JS는 그대로, 겉모습만 덮어씀 =====
+   원칙: 테두리 대신 여백+옅은 그림자 · 중립 회색 바탕 + 파랑 1색 포인트 · 큰 둥근 모서리(20/14) · 떠 있는 하단 탭 · 눌림 반응(scale .97)
+   글자 크기 5단계 규칙(12/13/15/17/22)은 그대로 지킨다 */
+:root{
+  --dark:#F4F6FA;--dark2:#EEF1F7;--dark3:#E6EAF2;
+  --border:rgba(16,44,119,0.08);
+  --ink:#0F172A;--ink2:#475569;
+  --sh-sm:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.05);
+  --sh-md:0 2px 4px rgba(15,23,42,.03),0 8px 24px rgba(15,23,42,.07);
+  --sh-pop:0 10px 30px rgba(3,91,254,.28);
+}
+html{background:var(--dark);}
+body{background:var(--dark);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;}
+button,a{transition:transform .15s ease-out,background-color .15s,box-shadow .2s,opacity .15s;}
+button:active,a.act-btn:active{transform:scale(.97);}
+
+/* 상단바: 투명 유리 + 큰 제목 */
+.top-bar{background:rgba(244,246,250,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:none;padding:14px 16px 10px;}
+.top-title{font-size:22px;font-weight:800;letter-spacing:-.03em;color:var(--ink);}
+.top-title span{color:var(--ink);}
+.logout-btn{border:none;background:#fff;color:var(--ink2);border-radius:999px;padding:7px 12px;box-shadow:var(--sh-sm);font-weight:600;}
+.logout-btn:hover{color:var(--gold);}
+.search-input{background:#fff;border:1px solid transparent;border-radius:14px;padding:13px 44px 13px 16px;font-size:15px;box-shadow:var(--sh-sm);}
+.search-input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(3,91,254,.12);background:#fff;}
+.search-icon{color:#94A3B8;right:14px;}
+
+/* 정렬·일괄 버튼 → 옅은 알약 */
+.sort-row{padding:8px 16px 0;}
+.sort-pick{background:#fff;border:none;border-radius:14px;padding:12px 14px;box-shadow:var(--sh-sm);color:var(--ink);font-weight:600;}
+.sort-pick small{color:#94A3B8;}
+.count-bar{padding:14px 20px 6px;}
+.count-label{font-weight:700;color:#94A3B8;letter-spacing:.12em;}
+.count-num{font-weight:800;color:var(--gold);}
+
+/* 명함 카드: 테두리 제거, 그림자로 띄움 */
+.card-list{gap:12px;padding:4px 12px 120px;}
+.biz-card{background:#fff;border:none;border-radius:20px;box-shadow:var(--sh-md);}
+.biz-card:hover{background:#fff;box-shadow:0 2px 4px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.1);}
+.card-main{padding:18px 16px 12px;gap:14px;}
+.card-avatar{width:52px;height:52px;border-radius:16px;border:none;background:linear-gradient(135deg,#035BFE,#336FDF);color:#fff;font-weight:800;box-shadow:0 6px 14px rgba(3,91,254,.25);}
+.card-name{color:var(--ink);font-weight:800;letter-spacing:-.025em;}
+.card-name-en{color:#64748B;font-weight:500;}
+.card-company{color:var(--ink2);}
+.card-chapter{background:#F1F5F9;color:var(--ink2);border-radius:999px;padding:4px 10px;margin:2px 4px 0 0;}
+.bni-badge{background:rgba(200,16,46,.07);border:none;border-radius:999px;padding:4px 10px;}
+.fav-btn{color:#CBD5E1;}
+.fav-btn.on{color:#F59E0B;}
+.upd-banner{background:rgba(3,91,254,.07);border:none;border-radius:14px;}
+
+/* 액션 버튼: 주(전화)만 채우고 나머지는 옅은 회색 톤 */
+.card-actions{padding:0 14px 14px;gap:8px;}
+.act-btn{border-radius:14px;padding:11px 6px;font-size:13px;font-weight:700;border:none;}
+.act-call{background:var(--gold);color:#fff;border:none;box-shadow:0 6px 16px rgba(3,91,254,.28);}
+.act-view,.act-share,.act-vcf,.act-intro,.act-follow{background:#F1F5F9;color:#1E293B;border:none;}
+.act-mandu{background:rgba(107,56,212,.08);color:#5a2fb8;border:none;}
+.act-del{background:rgba(200,16,46,.07);color:#C8102E;border:none;}
+.act-btn:hover{opacity:1;transform:none;filter:brightness(.97);}
+.crm-toggle{background:transparent;border-top:1px solid #EEF1F6;color:var(--ink2);padding:11px 16px;}
+.card-crm{border-top:1px solid #EEF1F6;padding:12px 16px;}
+.crm-input,.memo-input,.info-edit input{border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;}
+.crm-save{border-radius:12px;}
+
+/* 홈: 그라데이션 히어로 + 부드러운 섹션 */
+.home-hero{margin:8px 16px 12px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#0B2A8A 0%,#035BFE 60%,#4C8DFF 100%);box-shadow:var(--sh-pop);position:relative;overflow:hidden;}
+.home-hero::after{content:"";position:absolute;right:-50px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);pointer-events:none;}
+.home-stat{background:rgba(255,255,255,.16);border-radius:16px;backdrop-filter:blur(6px);}
+.home-hero-btn{border-radius:14px;color:#0B2A8A;}
+.home-ac{border-radius:20px;box-shadow:var(--sh-pop);}
+.home-bh{background:#fff;border:none;box-shadow:var(--sh-md);}
+.home-bh .home-ac-ico{background:rgba(3,91,254,.08);border-radius:14px;}
+.home-section{background:#fff;border:none;border-radius:20px;box-shadow:var(--sh-md);padding:16px;}
+.home-sec-title{color:var(--ink);}
+.home-item{border-top:1px solid #F1F5F9;}
+.home-item-name{color:var(--ink);}
+
+/* 하단 탭: 떠 있는 유리 알약 */
+.bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:406px;border:none;border-radius:26px;background:rgba(255,255,255,.88);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 8px 32px rgba(15,23,42,.14),0 0 0 1px rgba(15,23,42,.04);padding:6px 4px;}
+.nav-btn{padding:9px 4px;font-weight:600;color:#94A3B8;border-radius:18px;}
+.nav-btn .ci{filter:grayscale(1);opacity:.5;}
+.nav-btn.active{color:var(--gold);background:rgba(3,91,254,.08);}
+.nav-btn.nav-add .ci{filter:drop-shadow(0 4px 8px rgba(3,91,254,.35));}
+.alpha-index{background:rgba(255,255,255,.7);backdrop-filter:blur(10px);box-shadow:var(--sh-sm);}
+.alpha-btn{color:#475569;}
+.alpha-divider{border-bottom:none;color:#64748B;letter-spacing:.06em;}
+
+/* 시트·팝업: 더 둥글게, 부드러운 딤 */
+.sort-sheet,.scan-sheet,.mycard-sheet-box{border-radius:28px 28px 0 0;}
+.dica-sheet,.install-sheet{border-radius:28px;}
+.sort-sheet-bg,.scan-modal,.mycard-sheet,.dica-popup,.install-popup{background:rgba(15,23,42,.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.sort-opt{border:1px solid #E8EDF5;border-radius:16px;}
+.sort-opt.on{background:#EEF4FF;border-color:var(--gold);}
+.sort-chip{border-color:#E8EDF5;}
+.sort-close,.dica-save-btn,.install-main-btn{background:var(--gold);border-radius:16px;box-shadow:0 8px 20px rgba(3,91,254,.25);}
+.scan-action-btn{border-radius:20px;}
+.scan-action-btn.cam{background:linear-gradient(135deg,#035BFE,#336FDF);box-shadow:0 8px 20px rgba(3,91,254,.28);}
+.scan-action-btn.gal{background:#fff;border:none;box-shadow:var(--sh-sm);}
+.ocr-input{border-radius:12px;}
+.toast{background:rgba(15,23,42,.92);border:none;border-radius:999px;padding:11px 20px;box-shadow:var(--sh-md);}
+.add-home-banner{background:linear-gradient(135deg,#0B2A8A,#035BFE);border-radius:18px;box-shadow:var(--sh-pop);}
+.add-home-btn{background:#fff;color:#035BFE;border-radius:999px;}
+
+/* 로그인 */
+.login-screen{padding-top:56px;}
+.login-title{font-size:22px;letter-spacing:-.03em;color:var(--ink);}
+.auth-tabs{background:#E8ECF4;border:none;border-radius:14px;padding:4px;gap:4px;}
+.auth-tab{border-radius:11px;}
+.auth-tab.active{background:#fff;color:var(--gold);box-shadow:var(--sh-sm);}
+.auth-input{background:#fff;border:1px solid transparent;border-radius:14px;box-shadow:var(--sh-sm);color:var(--ink);}
+.auth-input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(3,91,254,.12);}
+.auth-submit{border-radius:16px;box-shadow:0 8px 20px rgba(3,91,254,.28);}
+.google-btn,.kakao-btn,.naver-btn{border-radius:16px;}
+.google-btn{box-shadow:var(--sh-sm);}
+.empty-state{padding:72px 28px;}
+.empty-title{font-size:17px;color:var(--ink);}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="카드북">
-  <meta name="theme-color" content="#f6f8fc">
+  <meta name="theme-color" content="#F4F6FA">
   <link rel="manifest" href="manifest.json">
   <meta name="description" content="받은 명함과 카드를 한곳에 모으고, 기억나는 단어로 바로 찾는 카드북">
   <meta property="og:type" content="website">
