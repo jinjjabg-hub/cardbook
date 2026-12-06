@@ -313,7 +313,7 @@ mark{background:rgba(212,175,55,.35);color:inherit;border-radius:3px;padding:0 1
   --sh-pop:0 10px 30px rgba(3,91,254,.28);
 }
 html{background:var(--dark);}
-body{background:var(--dark);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;}
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom));background:var(--dark);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;}
 button,a{transition:transform .15s ease-out,background-color .15s,box-shadow .2s,opacity .15s;}
 button:active,a.act-btn:active{transform:scale(.97);}
 
@@ -325,20 +325,20 @@ button:active,a.act-btn:active{transform:scale(.97);}
 .logout-btn:hover{color:var(--gold);}
 .search-input{background:#fff;border:1px solid transparent;border-radius:14px;padding:13px 44px 13px 16px;font-size:15px;box-shadow:var(--sh-sm);}
 .search-input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(3,91,254,.12);background:#fff;}
-.search-icon{color:#94A3B8;right:14px;}
+.search-icon{color:#64748B;right:14px;}
 
 /* 정렬·일괄 버튼 → 옅은 알약 */
 .sort-row{padding:8px 16px 0;}
 .sort-pick{background:#fff;border:none;border-radius:14px;padding:12px 14px;box-shadow:var(--sh-sm);color:var(--ink);font-weight:600;}
-.sort-pick small{color:#94A3B8;}
+.sort-pick small{color:#64748B;}
 .count-bar{padding:14px 20px 6px;}
-.count-label{font-weight:700;color:#94A3B8;letter-spacing:.12em;}
+.count-label{font-weight:700;color:#64748B;letter-spacing:.12em;}
 .count-num{font-weight:800;color:var(--gold);}
 
 /* 명함 카드: 테두리 제거, 그림자로 띄움 */
-.card-list{gap:12px;padding:4px 12px 120px;}
+.card-list{gap:12px;padding:4px 24px 120px 12px;}
 .biz-card{background:#fff;border:none;border-radius:20px;box-shadow:var(--sh-md);}
-.biz-card:hover{background:#fff;box-shadow:0 2px 4px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.1);}
+@media (hover:hover){.biz-card:hover{background:#fff;box-shadow:0 2px 4px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.1);}}
 .card-main{padding:18px 16px 12px;gap:14px;}
 .card-avatar{width:52px;height:52px;border-radius:16px;border:none;background:linear-gradient(135deg,#035BFE,#336FDF);color:#fff;font-weight:800;box-shadow:0 6px 14px rgba(3,91,254,.25);}
 .card-name{color:var(--ink);font-weight:800;letter-spacing:-.025em;}
@@ -378,7 +378,7 @@ button:active,a.act-btn:active{transform:scale(.97);}
 
 /* 하단 탭: 떠 있는 유리 알약 */
 .bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:406px;border:none;border-radius:26px;background:rgba(255,255,255,.88);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 8px 32px rgba(15,23,42,.14),0 0 0 1px rgba(15,23,42,.04);padding:6px 4px;}
-.nav-btn{padding:9px 4px;font-weight:600;color:#94A3B8;border-radius:18px;}
+.nav-btn{padding:9px 4px;font-weight:600;color:#64748B;border-radius:18px;}
 .nav-btn .ci{filter:grayscale(1);opacity:.5;}
 .nav-btn.active{color:var(--gold);background:rgba(3,91,254,.08);}
 .nav-btn.nav-add .ci{filter:drop-shadow(0 4px 8px rgba(3,91,254,.35));}
@@ -415,7 +415,7 @@ button:active,a.act-btn:active{transform:scale(.97);}
 .google-btn{box-shadow:var(--sh-sm);}
 .empty-state{padding:72px 28px;}
 .empty-title{font-size:17px;color:var(--ink);}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.upd-badge{animation:none!important}}
 </style>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
