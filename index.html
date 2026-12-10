@@ -461,6 +461,30 @@ button:active,a.act-btn:active{transform:scale(.97);}
   </script>
 </head>
 <body>
+<!-- ===== 첫 화면 인트로 모션 (intro/intro.html) =====
+     왜: 앱을 열 때 "종이 명함 → 카드북 저장 → 단어로 찾기"를 14초 영상으로 먼저 보여줘 카드북이 무엇인지 한 번에 알게 한다.
+     끝나면(또는 건너뛰기) 페이드아웃 → 그 아래 이미 준비된 홈 화면이 보인다.
+     안 보이는 경우: 이 기기에서 한 번이라도 봤을 때(localStorage, 처음 한 번만 — 매일 쓰는 멤버가 매번 14초 기다리지 않게), 주소에 ?share=1·?mycard=… 같은 값이 있을 때(공유·로그인 흐름 방해 금지) -->
+<style>
+#cbIntro{position:fixed;inset:0;z-index:2147483000;background:#04070a;transition:opacity .6s ease}
+#cbIntro.off{opacity:0;pointer-events:none}
+#cbIntro iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#cbIntroSkip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid #ffffff40;background:#00000059;color:#f4efe8;font:600 13px Paperlogy,"Noto Sans KR",sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+</style>
+<script>
+(function(){
+  try{ if(location.search || localStorage.getItem('cbIntroSeen')) return; localStorage.setItem('cbIntroSeen','1'); }catch(e){ return; }
+  var box=document.createElement('div'); box.id='cbIntro';
+  box.innerHTML='<iframe src="intro/intro.html" title="카드북 소개 영상" aria-hidden="true"></iframe><button id="cbIntroSkip" type="button">건너뛰기</button>';
+  document.body.appendChild(box);
+  var closed=false, fallback=setTimeout(close,20000); // 영상이 못 뜨는 경우에도 20초 뒤엔 반드시 홈으로
+  function close(){ if(closed) return; closed=true; clearTimeout(fallback); removeEventListener('message',onMsg);
+    box.classList.add('off'); setTimeout(function(){ box.remove(); },650); }
+  function onMsg(e){ if(e.origin===location.origin && e.data==='cb-intro-done') close(); }
+  addEventListener('message',onMsg);
+  box.querySelector('#cbIntroSkip').onclick=close;
+})();
+</script>
 <!-- 카드북 아이콘 세트 (Stitch 디자인을 SVG로 다시 그림, 좌표 0~240) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
