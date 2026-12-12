@@ -1,0 +1,4 @@
+openai>=3.67
+google-genai>=3.9
+python-dotenv
+pillow

@@ -1,1 +1,6 @@
 tests/worker.mjs
+
+# imgtool
+.env
+imgtool/images/
+imgtool/log.csv
