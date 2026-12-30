@@ -1,0 +1,51 @@
+# 부산라이온스클럽 회원수첩의 새 공지 알림 서버(lions-push) 배포 — 카드북 Worker(cardbook-ai)와 완전히 따로 돈다.
+# 서버 코드는 여기 없고 jinjjabg-hub/lions-handbook 저장소의 push 폴더에 있다. 이 저장소에는 이미 등록된
+# GitHub Secrets(CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)를 빌려 쓰려고 배포 설정만 둔다.
+# 서버 코드를 고친 뒤에는 Actions 탭 → 'Deploy lions-push worker' → Run workflow 로 다시 배포한다.
+name: Deploy lions-push worker
+
+on:
+  push:
+    branches: ["main"]
+    paths: [".github/workflows/deploy-lions-push.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-lions-push
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: push
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jinjjabg-hub/lions-handbook
+          ref: main
+          sparse-checkout: push
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Cloudflare Worker 배포
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: 켜졌는지 확인
+        run: |
+          URL=https://lions-push.jinjjabg.workers.dev
+          # 새 주소는 열리기까지 조금 걸릴 수 있다
+          for i in $(seq 1 24); do KEY=$(curl -s -m 10 $URL/key || true); echo "$KEY" | grep -qE '^\{"key":"[A-Za-z0-9_-]{87}"\}$' && break; sleep 5; done
+          echo "공개 키: $KEY"
+          echo "$KEY" | grep -qE '^\{"key":"[A-Za-z0-9_-]{87}"\}$'
+          code() { curl -s -m 10 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' "$@"; }
+          A=$(code -d '{"k":0,"d":"x"}' $URL/send); B=$(code -d '{"token":"x","sub":null}' $URL/on)
+          echo "관리자가 아닌 사람의 보내기: $A (401이어야 함), 회원이 아닌 사람의 등록: $B (403이어야 함)"
+          [ "$A" = 401 ] && [ "$B" = 403 ]
