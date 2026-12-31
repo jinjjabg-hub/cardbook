@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카드북 사용설명서</title>
+<meta name="description" content="명함 넣기, 기억나는 단어로 찾기, 다시 연락·소개하기, 모임 명함첩까지. 카드북 쓰는 법을 화면과 함께 정리했어요.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="카드북">
+<meta property="og:title" content="카드북 사용설명서">
+<meta property="og:description" content="명함 넣기부터 찾기, 다시 연락, 모임 명함첩까지 화면과 함께 정리했어요.">
+<meta property="og:url" content="https://cardbook.bizmy.net/guide/">
+<meta property="og:image" content="https://cardbook.bizmy.net/og-image.png">
+<meta name="theme-color" content="#F5F8FF">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="preload" href="../fonts/Paperlogy-4Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/Paperlogy-8ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* 앱(index.html)의 디자인 규칙을 그대로 따른다: 페이퍼로지 · 글자 12/13/15/17/22px(맨 위 제목만 예외) · 모서리 16/10 · 주색 #035BFE · 제목 #102C77
+   화면 사진(img/*.webp)은 지어낸 예시 명함으로 앱을 띄워 찍은 것. 앱 버튼 이름이 바뀌면 글과 사진을 같이 고친다 */
+@font-face{font-family:'Paperlogy';src:url('../fonts/Paperlogy-4Regular.woff2') format('woff2');font-weight:100 449;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('../fonts/Paperlogy-5Medium.woff2') format('woff2');font-weight:450 599;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('../fonts/Paperlogy-7Bold.woff2') format('woff2');font-weight:600 749;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('../fonts/Paperlogy-8ExtraBold.woff2') format('woff2');font-weight:750 900;font-display:swap;}
+@font-face{font-family:'Material Symbols Outlined';font-weight:300 600;font-display:block;src:url('../fonts/material-symbols-cardbook.woff2') format('woff2');}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-size:1.25em;line-height:1;display:inline-block;vertical-align:-0.22em;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;}
+:root{--blue:#035BFE;--navy:#102C77;--ink:#33415c;--sub:#475569;--line:rgba(3,91,254,.15);--bg:#F5F8FF;color-scheme:light;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{background:var(--bg);color:var(--ink);font-family:'Paperlogy','Noto Sans KR',sans-serif;font-size:15px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;}
+a{color:var(--blue);text-underline-offset:3px;}
+a:focus-visible,summary:focus-visible{outline:3px solid rgba(3,91,254,.45);outline-offset:3px;border-radius:6px;}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px;}
+
+.hero{background:var(--navy);color:#fff;}
+.hero .wrap{padding-top:28px;padding-bottom:32px;}
+.brand{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:700;margin-bottom:28px;}
+.brand img{width:28px;height:28px;border-radius:7px;}
+h1{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-.02em;margin-bottom:10px;text-wrap:balance;}
+.hero p{max-width:34em;color:#dbe6ff;}
+.open{display:inline-block;margin-top:20px;background:#fff;color:var(--navy);text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px;}
+
+.layout{padding-top:28px;padding-bottom:64px;}
+.toc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:36px;}
+.toc h2{font-size:15px;margin-bottom:6px;}
+.toc ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 14px;}
+.toc a{display:block;padding:7px 0;color:var(--navy);text-decoration:none;font-weight:500;}
+.toc a:hover{color:var(--blue);text-decoration:underline;}
+
+section{padding-bottom:44px;margin-bottom:44px;border-bottom:1px solid var(--line);scroll-margin-top:20px;}
+section:last-of-type{border-bottom:0;margin-bottom:0;padding-bottom:0;}
+h2{font-size:22px;line-height:1.4;font-weight:800;color:var(--navy);letter-spacing:-.01em;margin-bottom:8px;text-wrap:balance;}
+h3{font-size:17px;line-height:1.5;font-weight:700;color:var(--navy);margin:32px 0 8px;}
+section p{max-width:38em;}
+p+p{margin-top:8px;}
+p+ul.dots,p+ol.steps{margin-top:10px;}
+ol.steps+p{margin-top:14px;}
+a[href^="tel:"]{white-space:nowrap;}
+b{font-weight:700;color:var(--navy);}
+/* 앱 화면에 실제로 적힌 버튼·칸 이름 */
+.k{font-weight:700;color:var(--navy);background:#e3ecff;border-radius:6px;padding:1px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+
+ol.steps{list-style:none;counter-reset:s;max-width:38em;}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 14px 38px;}
+ol.steps>li:last-child{padding-bottom:0;}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:25px;height:25px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;line-height:25px;text-align:center;}
+ul.dots{list-style:none;max-width:38em;}
+ul.dots>li{position:relative;padding:0 0 6px 16px;}
+ul.dots>li::before{content:'';position:absolute;left:2px;top:.75em;width:5px;height:5px;border-radius:50%;background:#6B8BD4;}
+
+.with-shot{display:grid;gap:20px;}
+.with-shot>*{min-width:0;}
+.with-shot h3:first-child{margin-top:0;}
+.block{margin-top:32px;}
+figure{max-width:290px;width:100%;margin:0 auto;}
+figure img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line);background:#fff;}
+figcaption{font-size:13px;line-height:1.6;color:var(--sub);margin-top:8px;text-align:center;}
+
+.note{max-width:38em;margin-top:16px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;color:#6b4204;}
+.note b{color:#6b4204;}
+
+.rows{list-style:none;background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 18px;margin-top:12px;}
+.rows>li{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:13px 0;border-bottom:1px solid var(--line);}
+.rows>li:last-child{border-bottom:0;}
+.rows .how{grid-column:1/-1;}
+.rows .cost{font-size:13px;color:var(--sub);white-space:nowrap;padding-top:2px;}
+.defs{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 18px;margin-top:12px;}
+.defs>div{padding:12px 0;border-bottom:1px solid var(--line);}
+.defs>div:last-child{border-bottom:0;}
+.defs dt{font-weight:700;color:var(--navy);}
+table{width:100%;border-collapse:collapse;}
+.tbl{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 18px;margin-top:12px;max-width:38em;}
+th,td{text-align:left;vertical-align:top;padding:11px 0;border-bottom:1px solid var(--line);font-weight:400;}
+tr:last-child>*{border-bottom:0;}
+td{text-align:right;padding-left:14px;font-variant-numeric:tabular-nums;}
+td b{white-space:nowrap;}
+td small,th small{display:block;font-size:13px;color:var(--sub);line-height:1.6;}
+details{background:#fff;border:1px solid var(--line);border-radius:16px;margin-top:10px;}
+summary{cursor:pointer;padding:14px 18px;font-weight:700;color:var(--navy);}
+details>div{padding:0 18px 16px;}
+
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--sub);}
+
+@media (min-width:640px){
+  .with-shot{grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start;}
+
+  figure{margin:0;}
+}
+@media (min-width:960px){
+  .layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px;padding-top:44px;}
+  .toc{position:sticky;top:24px;align-self:start;margin:0;}
+  .toc ul{grid-template-columns:1fr;}
+}
+@media (max-width:639px){ .shots2{display:grid;grid-template-columns:1fr 1fr;gap:12px;} }
+@media (min-width:640px){ .shots2{display:grid;grid-template-columns:270px 270px;gap:32px;} }
+.shots2{margin-top:20px;align-items:start;}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+@media print{
+  body{background:#fff;font-size:13px;}
+  .hero{background:none;color:var(--navy);} .hero p{color:var(--ink);} .brand{color:var(--navy);}
+  .open,.toc{display:none;} .layout{display:block;}
+  figure,ol.steps>li,.rows>li,.defs>div,tr,details{break-inside:avoid;} h2,h3{break-after:avoid;}
+  figure{max-width:210px;}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../icon-192.png" alt="" width="28" height="28">카드북</a>
+    <h1>카드북 사용설명서</h1>
+    <p>받은 명함을 넣고, 기억나는 단어로 찾고, 제때 다시 연락하는 방법을 실제 화면과 함께 정리했어요.</p>
+    <a class="open" href="../">카드북 열기</a>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="목차">
+    <h2>목차</h2>
+    <ul>
+      <li><a href="#quick">처음 3분</a></li>
+      <li><a href="#start">가입과 설치</a></li>
+      <li><a href="#add">명함 넣기</a></li>
+      <li><a href="#find">명함 찾기</a></li>
+      <li><a href="#card">명함 한 장 다루기</a></li>
+      <li><a href="#follow">다시 연락·소개</a></li>
+      <li><a href="#mine">내 명함</a></li>
+      <li><a href="#group">모임 명함첩</a></li>
+      <li><a href="#credit">스캔 장수와 요금</a></li>
+      <li><a href="#settings">설정과 백업</a></li>
+      <li><a href="#faq">자주 묻는 질문</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section id="quick">
+      <div class="with-shot">
+        <div>
+          <h2>처음 3분, 이것만 해보세요</h2>
+          <ol class="steps">
+            <li><a href="https://cardbook.bizmy.net/">cardbook.bizmy.net</a>을 열고 약관 동의에 체크한 뒤 <span class="k">Google</span>로 로그인하세요. 로그인하면 바로 가입돼요.</li>
+            <li><b>본인 등록</b> 창에 이름을 적고 <span class="k">저장하기</span>를 누르세요. 나머지 칸은 나중에 채워도 돼요.</li>
+            <li>화면 아래 가운데 <span class="k">추가</span> → <span class="k">카메라 촬영</span>으로 받은 명함 한 장을 찍어 저장하세요.</li>
+            <li>맨 위 검색창에 회사 이름이나 동네를 적어 보세요. 방금 넣은 명함이 나오면 준비 끝이에요.</li>
+          </ol>
+        </div>
+        <figure><img src="img/home.webp" width="780" height="952" alt="카드북 홈 화면. 위에 검색창, 가운데에 명함 수와 QR 버튼, 오늘 챙길 사람이 보인다"><figcaption>홈 화면. 이 설명서의 명함은 모두 지어낸 예시예요.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>가입과 설치</h2>
+      <div class="with-shot block">
+        <div>
+          <h3>로그인</h3>
+          <p>따로 가입 절차가 없어요. 동의에 체크하고 <span class="k">Google</span>을 누르면 끝이에요. 카카오·네이버 버튼이 보이면 그걸로도 들어올 수 있어요.</p>
+          <p>이메일로 쓰고 싶으면 <span class="k">회원가입</span> 탭에서 이메일과 비밀번호(6자 이상)를 정하세요. 다음부터는 <span class="k">로그인</span> 탭으로 들어오면 돼요.</p>
+          <p class="note"><b>처음 쓴 로그인 방법을 계속 쓰세요.</b> Google로 가입한 뒤 카카오로 들어오면 다른 계정이 되어 명함첩이 비어 보여요.</p>
+          <h3>본인 등록</h3>
+          <p>처음 로그인하면 내 이름·회사·직함·휴대폰을 묻는 창이 떠요. <span class="k">내 명함 사진으로 채우기</span>를 누르고 내 종이 명함을 찍으면 칸이 자동으로 채워져요. 하루 3번까지 되고, 스캔 장수는 줄지 않아요.</p>
+          <p>지금 하기 번거로우면 <span class="k">나중에 하기</span>를 누르세요. 화면 아래 <span class="k">내 명함</span>에서 다시 열 수 있어요.</p>
+        </div>
+        <figure><img src="img/login.webp" loading="lazy" width="780" height="1120" alt="로그인 화면. 약관 동의 체크칸과 Google 버튼, 이메일 로그인 탭이 있다"><figcaption>동의에 체크해야 로그인 버튼이 눌려요.</figcaption></figure>
+      </div>
+
+      <h3>홈 화면에 앱처럼 추가하기</h3>
+      <p>한 번 추가해 두면 아이콘으로 바로 열려요. 카카오톡 안에서 열린 화면에서는 로그인과 설치가 막히니 꼭 아래 브라우저로 여세요.</p>
+      <dl class="defs">
+        <div><dt>안드로이드 (크롬)</dt><dd>화면 위쪽 ‘홈화면에 추가하기’ 안내에서 <span class="k">추가</span>를 누르세요. 안내가 안 보이면 <span class="k">설정</span> → <span class="k">홈화면에 추가하기</span>를 누르세요.</dd></div>
+        <div><dt>아이폰 (Safari)</dt><dd>공유 버튼(네모에서 화살표가 위로 나온 모양) → <b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>를 누르세요.</dd></div>
+      </dl>
+    </section>
+
+    <section id="add">
+      <h2>명함 넣기</h2>
+      <p>모두 화면 아래 가운데 <span class="k">추가</span>에서 시작해요. 가진 것에 따라 방법을 고르세요.</p>
+      <ul class="rows">
+        <li><b>종이 명함 한 장</b><span class="cost">1장 사용</span><span class="how"><span class="k">이미지</span> → <span class="k">카메라 촬영</span></span></li>
+        <li><b>카톡·이메일로 받은 명함 이미지</b><span class="cost">1개에 1장</span><span class="how"><span class="k">이미지</span> → <span class="k">갤러리 선택</span>. 여러 개를 한 번에 고를 수 있고, 인식이 가장 잘 돼요.</span></li>
+        <li><b>행사에서 받은 명함 여러 장</b><span class="cost">명함 1장에 1장</span><span class="how"><span class="k">이미지</span> → <span class="k">연속 촬영 → 한꺼번에 인식</span></span></li>
+        <li><b>디지털 명함 주소</b><span class="cost">무료</span><span class="how"><span class="k">링크</span> → 주소 붙여넣기 → <span class="k">정보 자동 추출</span></span></li>
+        <li><b>폰 연락처에 있는 사람</b><span class="cost">무료</span><span class="how"><span class="k">연락처</span> → <span class="k">연락처 불러오기</span>. 안드로이드 크롬에서만 돼요.</span></li>
+        <li><b>다른 명함 앱에서 옮기기</b><span class="cost">무료</span><span class="how"><span class="k">연락처</span> → <span class="k">파일 선택</span>. 엑셀(.xlsx)·CSV·연락처(.vcf) 파일을 올려요.</span></li>
+      </ul>
+
+      <h3>종이 명함 찍기</h3>
+      <ol class="steps">
+        <li><span class="k">추가</span> → <span class="k">카메라 촬영</span>을 누르세요.</li>
+        <li>명함과 색이 다른 바닥에 놓고, 폰을 한 뼘(15~20cm) 띄운 뒤, 화면에서 명함을 톡 눌러 초점을 맞추고 찍으세요. 너무 가까우면 흐려져요.</li>
+        <li>네 모서리의 파란 점이 명함 귀퉁이에 맞는지 보세요. 틀어졌으면 점을 끌어 맞추고 <span class="k">이 부분 저장</span>을 누르세요.</li>
+        <li>AI가 읽은 내용을 명함과 비교하세요. <b>노란 칸</b>은 AI가 자신 없거나 형식이 이상한 칸이라 꼭 봐야 해요.</li>
+        <li>맨 아래 <span class="k">명함 저장</span>을 누르세요. 그 위 ‘다시 연락 알림’에서 날짜를 미리 정해 둘 수도 있어요.</li>
+      </ol>
+      <p class="note"><b>이름과 전화번호는 저장하기 전에 확인하세요.</b> 저장한 뒤에는 이 두 칸을 고칠 수 없어서, 틀리면 지우고 다시 넣어야 해요.</p>
+      <div class="shots2">
+        <figure><img src="img/adjust.webp" loading="lazy" width="780" height="1520" alt="찍은 사진 위에 명함 영역을 나타내는 네 개의 파란 점이 표시된 화면"><figcaption>모서리 점으로 명함 영역을 맞춰요.</figcaption></figure>
+        <figure><img src="img/result.webp" loading="lazy" width="780" height="1340" alt="AI가 읽은 이름, 직함, 회사, 전화번호가 채워진 화면. 회사 칸이 노란색이다"><figcaption>노란 칸을 먼저 확인하세요.</figcaption></figure>
+      </div>
+
+      <div class="with-shot block">
+        <div>
+          <h3>행사 날에는 행사 모드</h3>
+          <p><span class="k">추가</span> 화면의 ‘행사 모드’ 칸에 행사 이름을 적어 두세요. 그날 사진으로 넣는 명함마다 <b>만난 곳</b>과 <b>태그</b>가 자동으로 붙어요. 날짜가 바뀌면 저절로 꺼져요.</p>
+          <ul class="dots">
+            <li><span class="k">연속 촬영</span>은 한 장씩 계속 찍다가 촬영 화면을 닫으면 한꺼번에 읽어요.</li>
+            <li><span class="k">동영상으로 여러 장</span>(베타)은 명함을 겹치지 않게 늘어놓고, 한 화면에 2~4장이 보이게 천천히 훑어 찍어요. 같은 명함이 여러 번 찍혀도 한 번만 차감돼요.</li>
+          </ul>
+          <h3>카톡·갤러리에서 바로 보내기</h3>
+          <p>안드로이드에서 카드북을 홈 화면에 추가했다면, 명함 이미지를 보다가 <b>공유</b> → <b>카드북</b>을 고르면 바로 읽기 시작해요.</p>
+          <h3>링크로 넣기</h3>
+          <p>비즈홈과 디지털 명함은 주소만 넣으면 정보를 읽어 와요. 다른 회사의 명함 페이지거나 칸이 채워지지 않으면, 그 페이지의 글을 복사해 아래 칸에 함께 붙여넣으세요.</p>
+          <h3>같은 사람을 또 넣으면</h3>
+          <p>이름이 같고 전화번호가 같으면 새로 만들지 않고 비어 있던 칸만 채워요. 한쪽에 전화번호가 없으면 이메일이나 명함 주소로 같은 사람인지 확인해요.</p>
+        </div>
+        <figure><img src="img/add.webp" loading="lazy" width="780" height="1064" alt="추가 화면. 이미지, 연락처, 링크, 모임 탭과 갤러리 선택, 카메라 촬영, 행사 모드 칸이 있다"><figcaption>추가 화면의 이미지 탭</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="find">
+      <h2>명함 찾기</h2>
+      <div class="with-shot block">
+        <div>
+          <h3>기억나는 단어로</h3>
+          <p>검색창에 떠오르는 조각을 띄어쓰기로 이어 적으세요. ‘박람회 해운대’처럼 적으면 두 단어가 모두 들어 있는 명함만 남아요.</p>
+          <p>이름·회사뿐 아니라 업종, 주소, 만난 곳, 태그, 메모, 명함에 적힌 서비스까지 찾아요. 결과가 많으면 검색창 아래 <b>좁히기</b> 단어를 눌러 줄이세요.</p>
+          <h3>문장으로</h3>
+          <p>이름도 회사도 기억나지 않으면 ‘지난달 모임에서 만난 세무사’처럼 상황을 적고 <span class="k">문장으로 찾기</span>를 누르세요. 두 단어 이상 적거나 검색 결과가 없을 때 버튼이 나와요. 하루 30번, 최근에 저장한 500장 안에서 찾아요.</p>
+          <p>만난 곳과 메모를 한 줄이라도 적어 두면 훨씬 잘 찾아요.</p>
+        </div>
+        <figure><img src="img/ai.webp" loading="lazy" width="780" height="1120" alt="지난달 모임에서 만난 세무사로 검색해 한 명을 찾은 화면"><figcaption>문장으로 찾은 결과</figcaption></figure>
+      </div>
+      <div class="with-shot block">
+        <div>
+          <h3>태그로 묶기</h3>
+          <p><span class="k">카드</span> 화면에서 <span class="k">태그 붙이기</span>를 누르고, 태그 이름을 적은 뒤 명함을 골라 한 번에 붙이세요. 목록 위 태그를 누르면 그 묶음만 보여요.</p>
+          <p>묶음을 고른 상태에서 <span class="k">이 묶음 엑셀로</span>나 <span class="k">이 묶음 폰 연락처로</span>를 누르면 그 사람들만 내보낼 수 있어요.</p>
+          <h3>정렬과 즐겨찾기</h3>
+          <ul class="dots">
+            <li>목록 맨 위 <span class="k">정렬</span>에서 이름·회사·챕터(모임)·저장일·연락일 순서를 골라요.</li>
+            <li>명함 오른쪽 위 ☆를 누르면 목록 위쪽에 모이고, 아래 <span class="k">즐겨찾기</span>에서 따로 볼 수 있어요.</li>
+            <li>오른쪽 가장자리의 ㄱㄴㄷ을 누르면 그 글자로 바로 내려가요.</li>
+          </ul>
+        </div>
+        <figure><img src="img/tag.webp" loading="lazy" width="780" height="1120" alt="거래처 태그를 골라 세 명만 보이는 카드 목록"><figcaption>‘거래처’ 태그만 골라 본 화면</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="card">
+      <div class="with-shot">
+        <div>
+          <h2>명함 한 장 다루기</h2>
+          <p>명함마다 아래 버튼이 있어요. 전화번호나 링크가 없는 명함에는 해당 버튼이 나오지 않아요.</p>
+        </div>
+        <figure><img src="img/card.webp" loading="lazy" width="740" height="678" alt="명함 한 장. 전화하기, 연락처 저장, 소개하기, 다시 연락, 전달하기, 삭제하기 버튼과 메모가 있다"></figure>
+      </div>
+      <dl class="defs">
+        <div><dt><span class="ms">edit</span> 연필 (이름 옆)</dt><dd>영문 이름·회사·직함·업종·챕터·만난 곳·태그를 고쳐요.</dd></div>
+        <div><dt><span class="ms">call</span> 전화하기</dt><dd>바로 전화를 걸고, 그날을 마지막 연락일로 기록해요.</dd></div>
+        <div><dt><span class="ms">contact_phone</span> 연락처 저장</dt><dd>폰 연락처로 보내요. 아이폰은 열린 카드에서 <b>새로운 연락처 생성</b>을, 안드로이드는 내려받은 파일을 열어 <b>저장</b>을 누르면 돼요.</dd></div>
+        <div><dt>전달하기</dt><dd>다른 사람에게 이 명함을 보내요. 사진으로 넣은 명함은 새로 그린 선명한 명함 그림과 원본 사진이 함께 가요.</dd></div>
+        <div><dt><span class="ms">image</span> 명함 / <span class="ms">link</span> 비즈홈</dt><dd>저장된 명함 사진이나 디지털 명함 페이지를 열어요.</dd></div>
+        <div><dt>메모</dt><dd>관심사, 나눈 이야기를 적고 <span class="k">저장</span>을 누르세요. 적은 내용은 검색에도 걸려요.</dd></div>
+        <div><dt><span class="ms">delete</span> 삭제하기</dt><dd>한 번 더 물어본 뒤 지워요. 지운 명함은 되살릴 수 없어요.</dd></div>
+      </dl>
+      <h3>여러 명을 폰 연락처로 한꺼번에</h3>
+      <p><span class="k">카드</span> 화면 위쪽 <span class="k">폰 연락처로 한꺼번에 저장</span>을 누르고 사람을 고르세요. ‘이름 앞에 챕터 붙이기’를 켜면 폰에서 모임 이름으로 찾기 쉬워요.</p>
+    </section>
+
+    <section id="follow">
+      <h2>다시 연락하고, 소개하기</h2>
+      <div class="with-shot block">
+        <div>
+          <h3>다시 연락할 날 정하기</h3>
+          <ol class="steps">
+            <li>명함에서 <span class="k">다시 연락</span>을 누르세요.</li>
+            <li>‘견적서 보내기’처럼 할 일을 한 줄 적으세요. 비워 둬도 돼요.</li>
+            <li><span class="k">1주 뒤</span> 같은 버튼을 누르거나 날짜를 직접 고르세요.</li>
+          </ol>
+          <p>그날이 되면 홈 맨 위 <b>오늘 챙길 사람</b>에 나와요. 연락했으면 <span class="k">완료</span>, 미루려면 <span class="k">+1주</span>를 누르세요.</p>
+          <p class="note"><b>폰 알림은 울리지 않아요.</b> 카드북을 열어야 보이니 아침에 한 번씩 홈을 확인하세요.</p>
+        </div>
+        <figure><img src="img/follow.webp" loading="lazy" width="780" height="816" alt="다시 연락 창. 할 일 칸과 내일, 3일 뒤, 1주 뒤 등의 버튼이 있다"><figcaption>날짜 버튼을 누르면 바로 저장돼요.</figcaption></figure>
+      </div>
+      <div class="with-shot block">
+        <div>
+          <h3>아는 사람끼리 소개하기</h3>
+          <ol class="steps">
+            <li>소개할 사람의 명함에서 <span class="k">소개하기</span>를 누르세요.</li>
+            <li>받는 분을 고르세요. 명함첩에 없는 분은 이름을 적어서 보낼 수 있어요.</li>
+            <li>소개하는 이유를 적으면 문구에 들어가요. 문구는 마음대로 고쳐도 돼요.</li>
+            <li><span class="k">① ○○님에게 보내기</span>를 누르고 카톡이나 문자를 고르세요. 이어서 <span class="k">② ○○님에게도 알리기</span>로 소개받는 사실을 알려 주세요.</li>
+          </ol>
+          <p>보낸 기록은 두 사람 명함에 남고, 1주 뒤 ‘소개 결과 확인’이 홈에 떠요. 필요 없으면 체크를 끄세요.</p>
+        </div>
+        <figure><img src="img/intro.webp" loading="lazy" width="780" height="1396" alt="소개하기 창. 소개 이유와 자동으로 만들어진 소개 문구가 보인다"><figcaption>소개 문구가 자동으로 만들어져요.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="mine">
+      <h2>내 명함</h2>
+      <p>내 비즈홈이나 디지털 명함(앱에는 ‘오토명함’으로 적혀 있어요)을 등록하면 QR로 바로 건넬 수 있어요.</p>
+      <div class="with-shot block">
+        <div>
+          <h3>등록하기</h3>
+          <ol class="steps">
+            <li>화면 아래 <span class="k">내 명함</span>을 누르세요.</li>
+            <li><span class="k">비즈홈 있어요</span>나 <span class="k">오토명함 있어요</span>를 고르고 주소를 붙여넣은 뒤 <span class="k">저장하기</span>를 누르세요.</li>
+            <li>아직 없으면 <span class="k">아직 없어요</span> → <span class="k">무료 명함 만들기</span>로 이어서 만들 수 있어요.</li>
+          </ol>
+          <p class="note"><b>비즈홈과 디지털 명함은 한 계정에 각각 한 번만 등록돼요.</b> 나중에 바꿀 수 없으니 주소를 확인하고 저장하세요. 무료로 만든 디지털 명함을 유료로 올릴 때만 한 번 바꿀 수 있어요.</p>
+          <h3>만난 자리에서 건네기</h3>
+          <p>홈에서 <span class="k">내 명함 QR 보여주기</span>를 누르고 상대 폰 카메라로 찍게 하세요. 멀리 있는 사람에게는 <span class="k">내 명함 링크 보내기</span>를 쓰면 돼요.</p>
+          <p>홈의 숫자는 내 명함이 열린 횟수와 저장한 사람 수예요.</p>
+        </div>
+        <figure><img src="img/qr.webp" loading="lazy" width="780" height="1058" alt="내 명함 QR이 크게 보이는 창"><figcaption>상대 폰 카메라로 찍으면 내 명함이 열려요.</figcaption></figure>
+      </div>
+      <div class="with-shot block">
+        <div>
+          <h3>바뀐 내용 알리기</h3>
+          <p>번호나 서비스가 바뀌었으면 <span class="k">내 명함</span> → <span class="k">업데이트 알리기</span>에 한 줄(80자까지)을 적으세요. 내 명함을 저장한 모든 사람의 카드북에 NEW 표시와 그 문구가 떠요.</p>
+          <h3>직접 만든 비즈홈에 저장 버튼 달기</h3>
+          <p><span class="k">내 비즈홈에 저장 버튼 달기</span>를 누르면 버튼 코드를 만들어 줘요. 비즈홈에 붙여넣으면 방문자가 버튼 하나로 내 명함을 자기 카드북에 담아요.</p>
+        </div>
+        <figure><img src="img/mycard.webp" loading="lazy" width="780" height="748" alt="내 명함 메뉴. 내 명함 열기, 본인 정보, 업데이트 알리기, 저장 버튼 달기가 있다"><figcaption>명함을 등록한 뒤의 내 명함 메뉴</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="group">
+      <div class="with-shot">
+        <div>
+          <h2>모임 명함첩</h2>
+          <p>동문회, 상인회, 챕터처럼 모임 사람들의 명함을 한 번에 주고받는 곳이에요. 홈의 <b>모임 명함첩</b>이나 <span class="k">추가</span> → <span class="k">모임</span>에서 열어요.</p>
+          <h3>모임장이라면</h3>
+          <ol class="steps">
+            <li><span class="k">새 모임 만들기</span>에서 모임 이름과 내 정보를 적으세요.</li>
+            <li><span class="k">초대 링크 보내기</span>로 단톡방에 링크를 올리세요.</li>
+          </ol>
+          <h3>초대를 받았다면</h3>
+          <ol class="steps">
+            <li>링크를 열고 로그인한 뒤 <span class="k">내 명함 올리고 참여하기</span>를 누르세요.</li>
+            <li><span class="k">○명 모두 담기</span>로 멤버 명함을 한 번에 저장하세요. 스캔 장수는 들지 않아요.</li>
+          </ol>
+          <p>올린 정보는 그 모임 멤버에게만 보여요. 모임에서 나가면 내 명함은 명부에서 빠지지만, 서로 이미 담아 둔 명함은 그대로 남아요.</p>
+        </div>
+        <figure><img src="img/group.webp" loading="lazy" width="780" height="960" alt="온누리 상인회 모임 화면. 멤버 다섯 명과 초대 링크 보내기, 모두 담기 버튼이 있다"><figcaption>모임장이 보는 화면</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="credit">
+      <h2>스캔 장수와 요금</h2>
+      <p>사진 속 명함을 AI가 새로 읽을 때만 명함 1장에 1장이 줄어요. 링크·연락처·파일·모임으로 넣는 명함은 개수 제한 없이 무료예요. 남은 장수는 <span class="k">설정</span>에서 볼 수 있어요.</p>
+      <h3>무료로 받는 장수</h3>
+      <div class="tbl"><table>
+        <tr><th scope="row">가입</th><td><b>50장</b></td></tr>
+        <tr><th scope="row">매달<small>그 달 안에 써야 해요</small></th><td><b>5장</b></td></tr>
+        <tr><th scope="row">내 비즈홈 등록<small>티엠링크에서 만든 비즈홈, 1회</small></th><td><b>500장</b></td></tr>
+        <tr><th scope="row">내 디지털 명함 등록<small>1회</small></th><td><b>50장</b></td></tr>
+        <tr><th scope="row">다른 사람이 내 명함을 저장할 때마다<small>한 달에 50장까지</small></th><td><b>5장</b></td></tr>
+      </table></div>
+      <h3>충전 요금</h3>
+      <div class="tbl"><table>
+        <tr><th scope="row">30장</th><td><b>1,000원</b></td></tr>
+        <tr><th scope="row">100장</th><td><b>3,000원</b></td></tr>
+        <tr><th scope="row">300장</th><td><b>7,000원</b></td></tr>
+      </table></div>
+      <p class="note"><b>카드 결제는 아직 준비 중이에요.</b> 열리면 <span style="white-space:nowrap">설정 → 충전</span>에서 살 수 있어요. 충전한 장수는 산 날부터 30일 안에 써야 하고, 환불은 7일 안에 요청할 수 있어요. 자세한 조건은 <a href="../terms.html">이용약관</a> 제6조·제7조에 있어요.</p>
+      <h3>차감되지 않는 경우</h3>
+      <ul class="dots">
+        <li>인식에 실패했을 때</li>
+        <li>같은 이미지 파일을 다시 넣었을 때</li>
+        <li>본인 등록에서 내 명함 사진으로 칸을 채울 때</li>
+      </ul>
+    </section>
+
+    <section id="settings">
+      <h2>설정과 백업</h2>
+      <p>오른쪽 위 <span class="k">설정</span>에서 할 수 있는 일이에요.</p>
+      <dl class="defs">
+        <div><dt>내 명함 전체 엑셀(CSV)로 내보내기</dt><dd>저장한 명함을 엑셀로 열리는 파일로 내려받아요. 한 달에 한 번쯤 받아 두면 안심돼요.</dd></div>
+        <div><dt>전화번호 있는 명함 전부 폰 연락처로 보내기</dt><dd>이미 폰에 있는 사람은 연락처 앱에서 중복으로 보일 수 있어요.</dd></div>
+        <div><dt>저장할 때 폰 연락처에도 저장 묻기</dt><dd>명함을 넣을 때마다 뜨는 질문을 켜고 꺼요.</dd></div>
+        <div><dt>DiCA 카드 새로고침</dt><dd>저장해 둔 비즈홈 명함의 전화번호·회사 등을 최신 내용으로 다시 받아 와요. DiCA는 비즈홈의 예전 이름이에요.</dd></div>
+        <div><dt>아이콘 스타일</dt><dd>버튼 안 아이콘을 선·가는 선·굵은 선·채움 중에서 골라요. 이 기기에만 적용돼요.</dd></div>
+        <div><dt>계정 삭제</dt><dd>명함과 계정 정보, 남은 장수가 모두 사라지고 되돌릴 수 없어요. 먼저 엑셀로 내보내세요. 결제 기록과 동의 기록은 법과 개인정보처리방침에 따라 5년 동안 보관돼요.</dd></div>
+      </dl>
+    </section>
+
+    <section id="faq">
+      <h2>자주 묻는 질문</h2>
+      <details><summary>로그인했는데 명함이 하나도 없어요</summary><div><p>처음과 다른 방법으로 로그인했을 가능성이 커요. <span class="k">설정</span> → <span class="k">로그아웃</span>한 뒤 처음 가입할 때 쓴 방법(Google·카카오·네이버·이메일)으로 다시 들어오세요.</p></div></details>
+      <details><summary>폰을 바꾸면 명함이 사라지나요?</summary><div><p>아니요. 명함은 계정에 저장돼요. 새 폰에서 같은 방법으로 로그인하면 그대로 보여요.</p></div></details>
+      <details><summary>저장한 이름이나 전화번호가 틀렸어요</summary><div><p>이 두 칸은 저장한 뒤 고칠 수 없어요. 명함을 <span class="k">삭제하기</span>로 지우고 다시 넣으세요. 메모와 태그도 함께 지워지니 필요하면 먼저 옮겨 적어 두세요.</p></div></details>
+      <details><summary>명함 글자를 자꾸 틀리게 읽어요</summary><div><p>흰 명함은 어두운 책상 위에, 어두운 명함은 흰 종이 위에 놓고 한 뼘 띄워서 찍으세요. 카톡이나 이메일로 받은 명함 이미지가 있으면 <span class="k">갤러리 선택</span>으로 넣는 쪽이 더 정확해요.</p></div></details>
+      <details><summary>아이폰에서 연락처를 불러올 수 없어요</summary><div><p>아이폰은 브라우저에서 연락처를 여는 기능을 막아 두었어요. 연락처를 .vcf 파일로 내보낸 뒤 <span class="k">추가</span> → <span class="k">연락처</span> → <span class="k">파일 선택</span>으로 올리세요.</p></div></details>
+      <details><summary>폰 연락처에 저장했는데 카톡 친구에 안 떠요</summary><div><p>카카오톡 <b>설정 → 친구 → 자동 친구 추가</b>가 켜져 있는지 확인하세요. 상대가 같은 번호로 카카오톡을 쓰고 있어야 친구로 떠요.</p></div></details>
+      <details><summary>명함을 넣으면 상대방에게 알림이 가나요?</summary><div><p>종이 명함이나 연락처로 넣을 때는 상대가 알 수 없어요. 비즈홈·디지털 명함을 저장하면 그 명함 주인에게 ‘저장한 사람’ 숫자가 올라갈 수 있지만, 누가 저장했는지는 보이지 않아요.</p></div></details>
+      <h3>더 궁금한 점이 있으면</h3>
+      <p>이메일 <a href="mailto:jinjjabg@gmail.com">jinjjabg@gmail.com</a>이나 전화 <a href="tel:010-5334-2544">010-5334-2544</a>로 알려 주세요. 어떤 화면에서 막혔는지 캡처를 함께 보내 주시면 빨라요.</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">티엠링크(T.M Link) · 2026년 12월 화면 기준 · <a href="../terms.html">이용약관</a> · <a href="../privacy.html">개인정보처리방침</a></div>
+</footer>
+</body>
+</html>
