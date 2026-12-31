@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f8fc",
-  "theme_color": "#f6f8fc",
+  "background_color": "#ECECE8",
+  "theme_color": "#035BFE",
   "orientation": "any",
   "categories": [
     "business",
