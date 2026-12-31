@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cardbook-v15';   // v15: 첫 화면 인트로 모션(intro/) 추가
-const URLS_TO_CACHE = ['./', './index.html', './fonts/Paperlogy-4Regular.woff2', './fonts/Paperlogy-5Medium.woff2', './fonts/Paperlogy-7Bold.woff2', './fonts/Paperlogy-8ExtraBold.woff2', './fonts/material-symbols-cardbook.woff2', './manifest.json', './icon-192.png', './icon-512.png', './card-crop.js', './card-camera.js', './card-render.js', './card-adjust.js', './features.js', './card-video.js', './intro/intro.html', './intro/img/a.jpg', './intro/img/b.jpg', './intro/img/c.jpg'];
+const CACHE_NAME = 'cardbook-v16';   // v16: 명함첩 디자인(아이콘 글꼴 파일이 바뀜)
+const URLS_TO_CACHE = ['./', './index.html', './fonts/Paperlogy-4Regular.woff2', './fonts/Paperlogy-5Medium.woff2', './fonts/Paperlogy-7Bold.woff2', './fonts/Paperlogy-8ExtraBold.woff2', './fonts/material-symbols-cardbook.woff2', './manifest.json', './icon-192.png', './icon-512.png', './card-crop.js', './card-camera.js', './card-render.js', './card-adjust.js', './features.js', './card-video.js', './qrcode.min.js', './intro/intro.html', './intro/img/a.jpg', './intro/img/b.jpg', './intro/img/c.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(URLS_TO_CACHE)));
