@@ -1004,6 +1004,7 @@ window.openAccountModal = function() {
         <button onclick="openChargeModal()">충전</button>
       </div>
       <div class="menu">
+      <a class="menu-row" href="./guide/" target="_blank"><span class="ms">list_alt</span><span>사용설명서</span><span class="ms home-item-go">chevron_right</span></a>
       ${row('list_alt', '요금제 자세히 보기', 'openPricingModal()')}
       ${isAdmin() ? row('bar_chart', '배너 클릭 통계 (관리자)', 'openBannerStats()') : ''}
       ${row('install_mobile', '홈화면에 추가하기', "document.getElementById('accountModal').remove();doAddToHome();", 'id="installSettingBtn" style="display:none"')}
