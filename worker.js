@@ -20,7 +20,11 @@ async function portoneGetPayment(env, paymentId) {
 }
 const FIREBASE_WEB_API_KEY = 'AIzaSyAZoWSGSA81daZydNgzegct2aaeFbDajr0';
 const FREE_SIGNUP = 50, FREE_MONTHLY = 5, DICA_OWNER_BONUS = 500, AUTOCARD_OWNER_BONUS = 50;
-const DICA_DOMAINS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net'];
+const DICA_DOMAINS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net', 'bnich.bizmy.net'];   // index.html CB_DICA_DOMAINS · save-to-cardbook.js _CB_STAT_HOSTS와 같게
+// bnich.bizmy.net은 BNI-PIONEER-cards 저장소에 붙인 주소라 같은 비즈홈이 두 주소로 열린다.
+// 주인 기록(dicaClaims) 키를 예전 주소 하나로 맞춘다 — 따로 두면 다른 계정이 새 주소로 500장을 또 받고, 예전 주소로 등록한 주인이 통계·리워드를 잃는다.
+const DICA_HOST_ALIAS = { 'bnich.bizmy.net': 'jinjjabg-hub.github.io/bni-pioneer-cards' };
+const dicaNormUrl = u => ((DICA_HOST_ALIAS[u.hostname] || u.hostname) + u.pathname).toLowerCase().replace(/\/$/, '');
 // 자동 명함은 DiCA와 같은 도메인이라 경로로 구분한다: 자동 명함 경로 → 50장, 그 외 DiCA 링크 → 500장
 // (지금은 카드북 레포 안 /cardbook/autocard/, 나중에 autocard 레포로 옮겨도 되게 /autocard/도 인정)
 const AUTOCARD_PATHS = ['/cardbook/autocard/', '/autocard/'];
@@ -368,7 +372,7 @@ async function bizhomePageCheck(link) {
   let u; try { u = new URL(link); } catch (e) { return { ok: false, reason: '명함 주소가 올바르지 않아요' }; }
   const segs = bizhomeSegs(u.pathname);
   const shapeOk = u.protocol === 'https:' && (
-    (u.hostname === 'bizhome.bizmy.net' && segs.length >= 1)
+    (['bizhome.bizmy.net', 'bnich.bizmy.net'].includes(u.hostname) && segs.length >= 1)
     || (u.hostname === 'jinjjabg-hub.github.io' && BIZHOME_REPOS.includes((segs[0] || '').toLowerCase()) && segs.length >= (segs[0].toLowerCase() === 'namecard' ? 1 : 2)));
   if (!shapeOk) return { ok: false, reason: '개인 비즈홈 명함 주소만 등록할 수 있어요' };
   try {
@@ -382,7 +386,7 @@ async function cardOwner(token, cardUrl) {
   let u; try { u = new URL(cardUrl); } catch (e) { return null; }
   if (!DICA_DOMAINS.includes(u.hostname)) return null;
   const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
-  const norm = (u.hostname + u.pathname).toLowerCase().replace(/\/$/, '');
+  const norm = dicaNormUrl(u);
   if (AUTOCARD_PATHS.some(p => norm.startsWith(u.hostname + p))) {
     const id = u.searchParams.get('id');
     if (!/^[A-Za-z0-9_-]{6,40}$/.test(id || '')) return null;
@@ -1169,7 +1173,7 @@ export default {
       if (url.pathname === '/credits/dica-bonus') {
         const { idToken, url: dicaUrl } = await request.json();
         const uid = await verifyIdToken(idToken);
-        let host = '', normUrl = ''; try { const u2 = new URL(dicaUrl); host = u2.hostname; normUrl = (u2.hostname + u2.pathname).toLowerCase().replace(/\/$/, ''); } catch (e) { return json({ granted: false }); }
+        let host = '', normUrl = ''; try { const u2 = new URL(dicaUrl); host = u2.hostname; normUrl = dicaNormUrl(u2); } catch (e) { return json({ granted: false }); }
         if (!DICA_DOMAINS.includes(host)) return json({ granted: false, reason: '지원하지 않는 도메인' });
         // 자동 명함 링크(…/autocard/c/?id=...)는 500장이 아니라 50장 — 경로로 구분
         if (AUTOCARD_PATHS.some(p => normUrl.startsWith(host + p))) {

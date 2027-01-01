@@ -25,8 +25,9 @@ globalThis.fetch = async (url, opt = {}) => {
     writes.push(...body.writes); return J({});
   }
   // 가짜 비즈홈 페이지: 있는 개인 명함만 200(HTML)
-  if (/^https:\/\/(jinjjabg-hub\.github\.io|bizhome\.bizmy\.net)\//.test(url)) {
-    const PAGES = ['https://jinjjabg-hub.github.io/NAMECARD/이서원/', 'https://bizhome.bizmy.net/kim', 'https://jinjjabg-hub.github.io/bni-giants/'];
+  if (/^https:\/\/(jinjjabg-hub\.github\.io|bizhome\.bizmy\.net|bnich\.bizmy\.net)\//.test(url)) {
+    const PAGES = ['https://jinjjabg-hub.github.io/NAMECARD/이서원/', 'https://bizhome.bizmy.net/kim', 'https://jinjjabg-hub.github.io/bni-giants/',
+      'https://bnich.bizmy.net/김경태/', 'https://jinjjabg-hub.github.io/BNI-PIONEER-cards/김경태/', 'https://bnich.bizmy.net/조은영/', 'https://bnich.bizmy.net/조은영/index.html', 'https://jinjjabg-hub.github.io/BNI-PIONEER-cards/김경태/index.html', 'https://bnich.bizmy.net/index', 'https://jinjjabg-hub.github.io/BNI-PIONEER-cards/조은영/', 'https://bnich.bizmy.net/'];
     return PAGES.includes(decodeURIComponent(url)) ? new Response('<html></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/html' } });
   }
   const c = url.match(/(projects\/.+\/dicaClaims\/[^/?]+)$/);
@@ -105,4 +106,20 @@ assert.equal(claims.size, 0, '확인 실패 시 주인 기록을 만들지 않�
 r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hub.github.io/NAMECARD/이서원/' });
 assert.equal(r.granted, true); assert.equal(r.bonus, 500); assert.equal(r.credits, 600);
 assert.ok(claims.has(claimName('jinjjabg-hub.github.io/namecard/' + encodeURIComponent('이서원').toLowerCase())), '한글 주소의 키는 예전과 같음(이미 등록된 기록 유지)');
+// 5) 파이오니어 비즈홈 맞춤 주소 bnich.bizmy.net = BNI-PIONEER-cards 저장소: 500장 지급, 같은 비즈홈은 어느 주소로든 한 번만
+const B = (idToken, url) => call('/credits/dica-bonus', { idToken, url });
+const NEW = 'https://bnich.bizmy.net/', OLD = 'https://jinjjabg-hub.github.io/BNI-PIONEER-cards/';
+claims.clear();
+r = await B('b1', NEW); assert.equal(r.granted, false, '첫 화면');
+r = await B('b1', NEW + 'nobody/'); assert.equal(r.granted, false, '없는 페이지');
+r = await B('b1', 'https://bnich.bizmy.net.evil.com/김경태/'); assert.equal(r.granted, false, '비슷한 가짜 도메인');
+assert.equal(claims.size, 0);
+r = await B('b1', NEW + '김경태/'); assert.equal(r.granted, true, '새 주소로 등록'); assert.equal(r.bonus, 500);
+r = await B('b2', OLD + '김경태/'); assert.equal(r.granted, false, '새 주소로 등록된 비즈홈을 예전 주소로 또 받지 못함'); assert.match(r.reason, /이미 다른 계정/);
+r = await B('b3', OLD + '조은영/'); assert.equal(r.granted, true, '예전 주소로 등록');
+r = await B('b4', NEW + '조은영/'); assert.equal(r.granted, false, '예전 주소로 등록된 비즈홈을 새 주소로 또 받지 못함'); assert.match(r.reason, /이미 다른 계정/);
+// 두 주소 × index.html도 같은 비즈홈 하나
+for (const u of [OLD + '김경태/index.html', NEW + '조은영/index.html']) { r = await B('b5', u); assert.equal(r.granted, false, u); assert.match(r.reason, /이미 다른 계정/); }
+assert.equal(await viewOwner(OLD + '김경태/index.html'), 'b1'); assert.equal(await viewOwner(NEW + '조은영/index.html'), 'b3');
+r = await B('b6', NEW + 'index'); assert.equal(r.granted, false, '첫 화면을 /index로'); assert.equal(claims.size, 2);
 console.log('ALL WORKER TESTS PASSED');

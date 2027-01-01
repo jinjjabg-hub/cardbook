@@ -95,6 +95,11 @@ r = await call('/credits/save-reward', { idToken: 'u2', url: URL1 }); assert.equ
 // 비즈홈(본인 등록 기록) 주인에게도 지급, 다른 사이트 주소는 무시
 docs['dicaClaims/' + encodeURIComponent('jinjjabg-hub.github.io/namecard/hong')] = { fields: { uid: 'u3' }, updateTime: 'x' };
 r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://jinjjabg-hub.github.io/NAMECARD/hong/' }); assert.equal(r.granted, true);
+// 예전 주소로 등록한 파이오니어 비즈홈을 새 주소(bnich.bizmy.net)에서 저장해도 같은 주인에게, 한 사람당 한 번만
+docs['dicaClaims/' + encodeURIComponent('jinjjabg-hub.github.io/bni-pioneer-cards/park')] = { fields: { uid: 'u6' }, updateTime: 'x' };
+r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://bnich.bizmy.net/park/' }); assert.equal(r.granted, true);
+assert.ok(docs['rewardSaves/u6_u9'], '예전 주소의 주인에게 지급');
+r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://jinjjabg-hub.github.io/BNI-PIONEER-cards/park/' }); assert.equal(r.granted, false, '주소만 바꿔 두 번 받지 못함');
 r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://evil.com/?id=card0000001' }); assert.equal(r.granted, false);
 // 한 달 최대 50장
 for (let i = 0; i < 12; i++) await call('/credits/save-reward', { idToken: 's' + i, url: URL1 });
