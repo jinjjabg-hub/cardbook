@@ -347,9 +347,26 @@ async function ensureCredits(token, uid) {
 // 왜: 예전엔 도메인만 맞으면 없는 주소로도 500장을 줬다(2026-11 감사 SC-03). 남의 실제 비즈홈을 먼저 등록하는 '선점'은 이 확인으로 막지 못한다
 // (운영자 결정: 페이지 존재만 확인). 선점 분쟁은 dicaClaims 문서를 관리자가 고쳐 해결한다.
 const BIZHOME_REPOS = ['bni-giants', 'bni-pioneer-cards', 'namecard'];   // index.html CB_BIZHOME_REPOS와 같게
+// 비즈홈 경로 → 조각 목록(소문자). GitHub Pages는 /kim/ · /kim/index.html · /kim/index · /kim// · /%6bim/ · /x%2f..%2fkim/ 에 모두 같은 페이지를 준다.
+// 페이지 확인(bizhomePageCheck)과 주인 기록 키(dicaClaimKeys)가 반드시 같은 규칙을 써야 한다 — 달랐을 때 주소 모양만 바꿔 500장을 여러 번 받을 수 있었다.
+// 한글처럼 늘 %로 적히는 글자는 그대로 둔다(이미 저장된 키와 같아야 함).
+function bizhomeSegs(path) {
+  const plain = path.toLowerCase().replace(/%[2-7][0-9a-f]/g, x => { const c = decodeURIComponent(x); return /[\w\-.~!$&'()*+,;=:@/]/.test(c) ? c.toLowerCase() : x; });
+  const segs = [];
+  for (const s of plain.split('/')) { if (s === '..') segs.pop(); else if (s && s !== '.') segs.push(s); }
+  if (/^index(\.html)?$/.test(segs[segs.length - 1] || '')) segs.pop();
+  return segs;
+}
+// 주인 기록(dicaClaims) 키 목록. 첫째가 지금 쓰는 키(비즈홈 하나에 하나), 나머지는 2027-01 전에 쓰던 키(…/index.html, 적힌 주소 그대로)라 읽기만 한다
+function dicaClaimKeys(norm) {
+  const i = (norm + '/').indexOf('/');
+  const key = [norm.slice(0, i), ...bizhomeSegs(norm.slice(i))].join('/');
+  return [...new Set([key, key + '/index.html', norm])];
+}
+const readDicaClaim = (token, key) => fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/dicaClaims/${encodeURIComponent(encodeURIComponent(key))}`, { headers: { Authorization: 'Bearer ' + token } });
 async function bizhomePageCheck(link) {
   let u; try { u = new URL(link); } catch (e) { return { ok: false, reason: '명함 주소가 올바르지 않아요' }; }
-  const segs = u.pathname.split('/').filter(s => s && s.toLowerCase() !== 'index.html');
+  const segs = bizhomeSegs(u.pathname);
   const shapeOk = u.protocol === 'https:' && (
     (u.hostname === 'bizhome.bizmy.net' && segs.length >= 1)
     || (u.hostname === 'jinjjabg-hub.github.io' && BIZHOME_REPOS.includes((segs[0] || '').toLowerCase()) && segs.length >= (segs[0].toLowerCase() === 'namecard' ? 1 : 2)));
@@ -374,9 +391,12 @@ async function cardOwner(token, cardUrl) {
     const f = (await r.json()).fields || {};
     return f.status?.stringValue === 'published' ? f.ownerUid?.stringValue || null : null;
   }
-  const r = await fetch(`https://firestore.googleapis.com/v1/${base}/dicaClaims/${encodeURIComponent(encodeURIComponent(norm))}`, { headers: { Authorization: 'Bearer ' + token } });
-  if (!r.ok) return null;
-  return (await r.json()).fields?.uid?.stringValue || null;
+  for (const key of dicaClaimKeys(norm)) {
+    const r = await readDicaClaim(token, key);
+    if (r.ok) return (await r.json()).fields?.uid?.stringValue || null;
+    if (r.status !== 404) return null;   // 못 읽은 것은 '없음'이 아니다 — 예전 키의 다른 주인으로 넘어가지 않게
+  }
+  return null;
 }
 
 // ===== 내 명함 통계: 열람 수·저장한 사람 수 =====
@@ -1161,9 +1181,17 @@ export default {
         // 실제로 있는 개인 비즈홈 페이지인지 확인(2026-11 감사 SC-03) — 없는 주소·목록 페이지로 500장을 받지 못하게
         const page = await bizhomePageCheck(dicaUrl);
         if (!page.ok) return json({ granted: false, reason: page.reason });
-        const claimId = encodeURIComponent(normUrl);
+        const [claimKey, ...oldKeys] = dicaClaimKeys(normUrl);
+        const claimId = encodeURIComponent(claimKey);
+        const TAKEN = '이미 다른 계정에서 등록된 명함이에요. 본인 명함이 맞다면 문의해주세요.';
         const base = `projects/${FIREBASE_PROJECT}/databases/(default)/documents`;
         try {
+          // 예전 키로 이미 등록된 비즈홈이면 지급하지 않음(예전 키는 이제 새로 생기지 않으므로 먼저 읽어 보면 충분). 확인을 못 하면 지급도 안 함
+          for (const key of oldKeys) {
+            const old = await readDicaClaim(fbToken, key);
+            if (old.ok) return json({ granted: false, reason: TAKEN });
+            if (old.status !== 404) return json({ granted: false, reason: '명함 등록 기록을 확인하지 못했어요. 잠시 후 다시 시도해 주세요' });
+          }
           // 이 링크에 대한 선점 기록을 "존재하지 않을 때만" 생성 — 동시에 여러 명이 눌러도 최초 1명만 성공(원자적)
           const claimRes = await fetch(`https://firestore.googleapis.com/v1/${base}:commit`, {
             method: 'POST', headers: { Authorization: 'Bearer ' + fbToken, 'Content-Type': 'application/json' },
@@ -1171,7 +1199,7 @@ export default {
           });
           if (!claimRes.ok) {
             const errText = await claimRes.text();
-            if (/ALREADY_EXISTS|already exists/i.test(errText)) return json({ granted: false, reason: '이미 다른 계정에서 등록된 명함이에요. 본인 명함이 맞다면 문의해주세요.' });
+            if (/ALREADY_EXISTS|already exists/i.test(errText)) return json({ granted: false, reason: TAKEN });
             throw new Error(errText.slice(0, 200));
           }
         } catch (e) { return json({ granted: false, reason: e.message }); }

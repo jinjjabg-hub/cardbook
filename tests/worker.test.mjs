@@ -2,7 +2,9 @@ import { generateKeyPairSync } from 'crypto';
 import assert from 'assert';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const env = { ANTHROPIC_API_KEY: 'k', FIREBASE_SA: JSON.stringify({ client_email: 'sa@x', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }) };
-let db = {}, writes = [], claims = new Set(), models = [];
+let db = {}, writes = [], claims = new Map(), models = [], claimsDown = false;   // claims: dicaClaims 문서 이름 → 필드
+// GitHub Pages가 같은 비즈홈을 열어 주는 주소 모양들(2027-01 실제 사이트에서 확인)
+const BH = 'https://bizhome.bizmy.net/', KIM = ['kim', 'kim/', 'kim/index.html', 'kim/index', 'kim//', '/kim/', '%6Bim/', 'kim%2F', 'kim%2Findex.html', 'kim/%69ndex.html', 'x%2F..%2Fkim/'].map(p => BH + p);
 globalThis.fetch = async (url, opt = {}) => {
   const body = opt.body && typeof opt.body === 'string' && opt.body.startsWith('{') ? JSON.parse(opt.body) : null;
   const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
@@ -14,10 +16,11 @@ globalThis.fetch = async (url, opt = {}) => {
     const out = txt.includes('번역') ? { en: { title: 'Broker', company: 'Gildong', slogan: 'S', work: 'W', help: 'H', referral: 'R' }, ja: { title: 'ブローカー', company: 'ギルドン', slogan: 'S', work: 'W', help: 'H', referral: 'R' } } : { slogan: '첫 상가를 함께 찾습니다', work: '상가 매매·임대 중개', help: '처음 가게 여는 사장님', referral: '이전 고민 사장님' };
     return J({ content: [{ type: 'text', text: JSON.stringify(out) }] });
   }
+  if (KIM.includes(url) || [BH + 'index', BH + 'kimindex.html'].includes(url)) return new Response('<html></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   if (url.includes(':commit')) {
     for (const w of body.writes) {
       const name = w.update?.name || '';
-      if (name.includes('/dicaClaims/')) { if (claims.has(name)) return new Response('ALREADY_EXISTS', { status: 409 }); claims.add(name); }
+      if (name.includes('/dicaClaims/')) { if (claims.has(name)) return new Response('ALREADY_EXISTS', { status: 409 }); claims.set(name, w.update.fields); }
     }
     writes.push(...body.writes); return J({});
   }
@@ -26,6 +29,8 @@ globalThis.fetch = async (url, opt = {}) => {
     const PAGES = ['https://jinjjabg-hub.github.io/NAMECARD/이서원/', 'https://bizhome.bizmy.net/kim', 'https://jinjjabg-hub.github.io/bni-giants/'];
     return PAGES.includes(decodeURIComponent(url)) ? new Response('<html></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/html' } });
   }
+  const c = url.match(/(projects\/.+\/dicaClaims\/[^/?]+)$/);
+  if (c) { if (claimsDown) return J({}, 503); const d = claims.get(decodeURIComponent(c[1])); return d ? J({ fields: d }) : J({}, 404); }
   const m = url.match(/documents\/(autocards|users)\/([^/?]+)$/);
   if (m) { const d = db[m[1] + '/' + m[2]]; return d ? J({ fields: d }) : new Response('{}', { status: 404 }); }
   throw new Error('unexpected fetch ' + url);
@@ -54,6 +59,41 @@ r = await call('/credits/dica-bonus', { idToken: 'u1', url: AC }); assert.equal(
 db['autocards/abcdefghij1234567890'].status.stringValue = 'pending';
 db['users/u3'] = {}; db['autocards/abcdefghij1234567890'].ownerUid.stringValue = 'u3';
 r = await call('/credits/dica-bonus', { idToken: 'u3', url: AC }); assert.equal(r.granted, false); console.log('pending →', r.reason);
+// 자동 명함은 주소 끝에 index.html이 붙어도 예전처럼 50장 길로만 간다(비즈홈 키 규칙과 무관)
+db['autocards/abcdefghij1234567890'].status.stringValue = 'published';
+for (const p of ['cardbook/autocard/c/index.html', 'cardbook/autocard/index.html', 'autocard/index.html']) {
+  r = await call('/credits/dica-bonus', { idToken: 'u3', url: `https://jinjjabg-hub.github.io/${p}?id=abcdefghij1234567890` }); assert.equal(r.bonus, 50, p);
+}
+assert.equal(claims.size, 0);
+// 비즈홈 하나에 500장은 한 번만: 주소 모양(/kim · /kim/index.html · /kim/index · //  · %6b …)을 바꿔도 같은 비즈홈
+const bonus = (idToken, url) => call('/credits/dica-bonus', { idToken, url });
+const claimName = key => 'projects/mandu-e7c3c/databases/(default)/documents/dicaClaims/' + encodeURIComponent(key);
+const viewOwner = async url => { writes = []; await call('/card/stat', { type: 'view', url }); return writes[0]?.update?.name.split('/cardStats/')[1]; };
+for (const first of KIM) {
+  claims.clear();
+  r = await bonus('k1', first); assert.equal(r.granted, true, '처음 등록: ' + first); assert.equal(r.bonus, 500);
+  assert.deepEqual([...claims.keys()], [claimName('bizhome.bizmy.net/kim')], '키는 하나: ' + first);
+  for (const again of KIM) {
+    r = await bonus('k2', again); assert.equal(r.granted, false, `${first} 로 등록된 비즈홈을 ${again} 로 또 받음`); assert.match(r.reason, /이미 다른 계정/);
+    assert.equal(await viewOwner(again), 'k1', '통계는 주인에게: ' + again);
+  }
+}
+// 예전에 …/index.html 키로 등록된 기록: 또 지급하지 않고, 주인은 어느 주소로 열려도 그대로
+claims.clear(); claims.set(claimName('bizhome.bizmy.net/kim/index.html'), { uid: { stringValue: 'old1' } });
+for (const u of KIM) {
+  r = await bonus('k2', u); assert.equal(r.granted, false, '예전 기록이 있는데 또 지급: ' + u); assert.match(r.reason, /이미 다른 계정/);
+  assert.equal(await viewOwner(u), 'old1', '예전 주인 유지: ' + u);
+}
+assert.equal(claims.size, 1, '거절하면 새 기록을 만들지 않음');
+// 두 키가 모두 있으면(예전에 두 번 지급된 비즈홈) 지금 쓰는 키의 주인
+claims.set(claimName('bizhome.bizmy.net/kim'), { uid: { stringValue: 'new1' } }); assert.equal(await viewOwner(BH + 'kim/index.html'), 'new1');
+// 등록 기록을 못 읽으면 '없음'으로 보지 않는다 — 지급하지 않음
+claims.clear(); claimsDown = true;
+r = await bonus('k2', BH + 'kim/'); assert.equal(r.granted, false); assert.match(r.reason, /확인하지 못했/); assert.equal(claims.size, 0); claimsDown = false;
+// 첫 화면은 /index로 열어도 개인 비즈홈이 아니고, 이름이 index.html로 끝나기만 하는 다른 페이지는 다른 비즈홈
+r = await bonus('k2', BH + 'index'); assert.equal(r.granted, false, '첫 화면'); assert.equal(claims.size, 0);
+r = await bonus('k1', BH + 'kim'); assert.equal(r.granted, true); r = await bonus('k2', BH + 'kimindex.html'); assert.equal(r.granted, true);
+claims.clear(); writes = [];
 // 4) DiCA 링크는 기존대로 500장 (자동 명함 받은 사람도 DiCA 보너스 별도 1회)
 db['users/u1'] = { credits: { integerValue: '100' }, autocard50Granted: { booleanValue: true } };
 // 비즈홈은 실제로 있는 개인 명함 페이지만(2026-11 감사 SC-03)
@@ -64,4 +104,5 @@ r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hu
 assert.equal(claims.size, 0, '확인 실패 시 주인 기록을 만들지 않음');
 r = await call('/credits/dica-bonus', { idToken: 'u1', url: 'https://jinjjabg-hub.github.io/NAMECARD/이서원/' });
 assert.equal(r.granted, true); assert.equal(r.bonus, 500); assert.equal(r.credits, 600);
+assert.ok(claims.has(claimName('jinjjabg-hub.github.io/namecard/' + encodeURIComponent('이서원').toLowerCase())), '한글 주소의 키는 예전과 같음(이미 등록된 기록 유지)');
 console.log('ALL WORKER TESTS PASSED');

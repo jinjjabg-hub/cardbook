@@ -99,4 +99,8 @@ r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://evil.com/?
 // 한 달 최대 50장
 for (let i = 0; i < 12; i++) await call('/credits/save-reward', { idToken: 's' + i, url: URL1 });
 assert.equal(docs['users/u2'].fields.rewardCount, 50); assert.equal(docs['users/u2'].fields.credits, 60 + 50);
+// 예전에 …/index.html 키로 등록된 비즈홈 주인도 어느 주소로 저장되든 리워드를 받고, 주소만 바꿔 두 번은 못 받음
+docs['dicaClaims/' + encodeURIComponent('bizhome.bizmy.net/choi/index.html')] = { fields: { uid: 'u8' }, updateTime: 'x' };
+r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://bizhome.bizmy.net/choi/' }); assert.equal(r.granted, true); assert.ok(docs['rewardSaves/u8_u9']);
+r = await call('/credits/save-reward', { idToken: 'u9', url: 'https://bizhome.bizmy.net/choi/index.html' }); assert.equal(r.granted, false);
 console.log('CREDIT TESTS PASSED');
