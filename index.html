@@ -656,7 +656,7 @@ const CB_BIZHOME_REPOS = ['bni-giants', 'bni-pioneer-cards', 'namecard'];
 function _hasBizhome(url) {
   try {
     const u = new URL(url);
-    if(u.hostname === 'bizhome.bizmy.net') return true; // 맞춤 주소 비즈홈
+    if(u.hostname === 'bizhome.bizmy.net' || u.hostname === 'bnich.bizmy.net') return true; // 맞춤 주소 비즈홈
     if(u.hostname !== 'jinjjabg-hub.github.io') return false;
     return CB_BIZHOME_REPOS.includes(u.pathname.split('/').filter(Boolean)[0]?.toLowerCase());
   } catch(e) { return false; }
@@ -2802,9 +2802,23 @@ async function loadUserProfile(uid) {
     // dicaUrl 없으면 등록 모달 표시 (신규 or 기존인데 등록 안 한 경우)
     if(await applyMyCardParam()) return;
     if(!myDicaUrl) showDicaRegisterModal();
+    else if(doc.exists && !doc.data().dica500Granted) retryBnichBonus();
   } catch(e) {
     console.error('프로필 로드 실패', e);
   }
+}
+
+// bnich.bizmy.net 비즈홈은 2026년 12월까지 등록은 됐지만 보너스 500장이 거절됐다. 주소는 한 번만 등록할 수 있어 다시 신청할 길이 없으므로
+// 그때 등록한 사람은 앱을 열 때 이 기기에서 한 번만 다시 요청한다(받을 자격·중복 확인은 Worker)
+async function retryBnichBonus() {
+  try {
+    if(new URL(myCards.bizhome).hostname !== 'bnich.bizmy.net') return;
+    const k = 'cbBnichBonus:' + currentUser.uid;
+    if(localStorage.getItem(k)) return;
+    const d = await grantDicaOwnerBonus(myCards.bizhome);
+    // 답을 확실히 들었을 때만 '요청함'으로 남긴다(인터넷 끊김·서버 배포 중이면 다음에 다시)
+    if(d && (d.granted || (d.reason && !/지원하지 않는|확인하지 못했/.test(d.reason)))) localStorage.setItem(k, '1');
+  } catch(e) { /* 조용히 무시 */ }
 }
 
 // 자동 명함 주소만 받는다(다른 사이트 주소를 내 명함으로 심는 링크 방지). 보너스 지급은 Worker가 본인 명함인지 다시 확인
@@ -3156,7 +3170,7 @@ window.switchScanTab = function(tab) {
 };
 
 // ===== 링크 명함: 우리 DiCA 링크면 페이지에서 바로 읽어오고, 아니면 붙여넣은 텍스트에서 추출 =====
-const CB_DICA_DOMAINS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net']; // Worker의 DICA_DOMAINS와 동일 목록 — 명함 저장 500장 인증과 별개로, 여기선 그냥 "우리 명함이니 자동으로 읽어도 되는 도메인" 판단용
+const CB_DICA_DOMAINS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net', 'bnich.bizmy.net']; // Worker의 DICA_DOMAINS와 동일 목록 — 명함 저장 500장 인증과 별개로, 여기선 그냥 "우리 명함이니 자동으로 읽어도 되는 도메인" 판단용
 
 // jinjjabg-hub.github.io/저장소/사람이름/ 형태의 명함 링크를 raw.githubusercontent.com 원본 HTML 주소로 변환
 function _dicaRawUrl(pageUrl) {
@@ -3165,10 +3179,10 @@ function _dicaRawUrl(pageUrl) {
     if(!CB_DICA_DOMAINS.includes(u.hostname)) return null;
     const parts = u.pathname.replace(/^\/|\/$/g, '').split('/').filter(Boolean);
     if(!parts.length) return null;
-    // bizhome.bizmy.net/<이름>/ → 저장소 bizhome 의 <이름>/ 폴더
-    const isBH = u.hostname === 'bizhome.bizmy.net';
-    const repo = isBH ? 'bizhome' : parts[0];
-    let rest = (isBH ? parts : parts.slice(1)).join('/');
+    // 맞춤 주소: bizhome.bizmy.net/<이름>/ → 저장소 bizhome, bnich.bizmy.net/<이름>/ → 저장소 BNI-PIONEER-cards 의 <이름>/ 폴더
+    const own = { 'bizhome.bizmy.net': 'bizhome', 'bnich.bizmy.net': 'BNI-PIONEER-cards' }[u.hostname];
+    const repo = own || parts[0];
+    let rest = (own ? parts : parts.slice(1)).join('/');
     if(!rest) rest = 'index.html';
     else if(!/\.html?$/i.test(rest)) rest += '/index.html';
     return `https://raw.githubusercontent.com/jinjjabg-hub/${repo}/main/${rest}`;
@@ -3487,6 +3501,7 @@ async function grantDicaOwnerBonus(url) {
     if(d.granted) showToast('🎁 내 명함 등록 완료 — 이미지 명함 ' + (d.bonus || DICA_OWNER_BONUS) + '장이 지급됐어요!');
     // 지급 안 된 이유를 알려 준다(없는 주소·다른 계정이 먼저 등록 등). 이미 받은 경우는 조용히
     else if(d.reason && !/이미 지급/.test(d.reason)) showToast('ℹ️ 등록 보너스를 드리지 못했어요: ' + d.reason, 6000);
+    return d;
   } catch(e) { /* 조용히 무시 */ }
 }
 

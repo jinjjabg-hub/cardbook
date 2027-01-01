@@ -688,7 +688,7 @@ function savePhone(cardData) {
 // 보내는 것은 이 페이지 주소뿐(방문자 정보 없음). 같은 브라우저는 하루에 한 번만 열람으로 센다.
 // 실패해도 명함 페이지 동작에는 영향이 없어야 하므로 오류는 모두 조용히 무시한다.
 const _CB_STAT_URL = 'https://cardbook-ai.jinjjabg.workers.dev/card/stat';
-const _CB_STAT_HOSTS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net'];
+const _CB_STAT_HOSTS = ['jinjjabg-hub.github.io', 'bizhome.bizmy.net', 'bnich.bizmy.net'];
 async function _cbStat(type, url) {
   try {
     url = url || window.location.href;
